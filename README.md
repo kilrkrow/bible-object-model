@@ -47,6 +47,8 @@ file hash, and the build stops if a file differs. Open `dist\graph\index.html` i
 
 On macOS or Linux use `python3` in place of `py -3`.
 
+CI runs `make_all.py` and the tests on Linux and Windows on every push and pull request (`.github/workflows/ci.yml`).
+
 ## Use it from Python
 
 ```python
