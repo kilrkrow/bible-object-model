@@ -121,3 +121,7 @@ Every row says which it is.
 - One speaker per character: when Peter quotes Jesus (Acts 11:16), the quoted words stay Jesus's and are marked "quoted by peter".
 - Dates: Acts states none, so birth and death are claims marked "not stated". A chronology's dates can appear only as a labelled view from the optional layer. A test scans every query result for bare years.
 - "Contemporaries" means named in the same verse and placed in New Testament times by TIPNR. It does not claim the two met.
+
+## License
+
+Free to use for anyone, personal or business: see LICENSE-BINARIES.md. The source code is licensed under the PolyForm Noncommercial License 1.0.0 (LICENSE): you may not use or incorporate it in a commercial product or project. This license covers the code only. The Bible text and data keep their own source terms; see [ATTRIBUTION.md](ATTRIBUTION.md). For other licensing, contact kilrkrow on GitHub (https://github.com/kilrkrow).
