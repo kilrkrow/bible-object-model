@@ -17,13 +17,14 @@ recipients of Paul's letters); Greek and speakers for Acts and John.
 | `dist/acts-theographic.sqlite` | Optional share-alike layer (CC BY-SA 4.0), separate on purpose; see ATTRIBUTION.md. |
 | `dist/graph/index.html` | The relationship graph. One file, works offline. Tick relationship types on and off; click a node or a line to see the verse. |
 | `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Full for Acts; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
+| `dist/index-acts.json` | The people/places index of Acts for the print edition (pgDoc reads it as an annotation source). Schema `bibleobj-index/1`: every entity named in Acts, A to Z by label, with each mention as `{ref, pos, len, surface}` in Bible order; the typed edges touching them (`start`/`end` span their `quote`), in Bible order; and the edge types. Positions are 0-based character offsets into `verses.text` (KJV), so `text[pos:pos+len] == surface`. An edge's other end may be an entity not named in Acts (a speech, or a place known only from the letters). Core data only, CC BY 4.0, with the credit lines in `source.attribution`. |
 | `dist/maps/` | Paul's route: `paul-journeys.svg` (offline), `paul-journeys.html` (zoomable, needs internet), GeoJSON. |
 | `dist/vault/` | Obsidian vault (optional view): people, places, groups, speeches, chapters of Acts. |
 | `bibleobj/` | Python library (`from bibleobj import Bible`). |
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
-| `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader. |
+| `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader, index export. |
 | `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers) and `test_reader.py` (the book companion's data). `python -m pytest -q tests/` |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data) and `test_index_export.py` (`index-acts.json`). `python -m pytest -q tests/` |
 | `reports/` | Gate results, hand-checked samples (links, word alignment, speakers), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
