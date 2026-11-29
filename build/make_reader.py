@@ -77,7 +77,7 @@ def reader_data(db_path=CORE):
                          "description": t["description"] or ""}
              for t in q("SELECT type, inverse, accessor, inverse_accessor, description FROM edge_types ORDER BY type")}
     return {"books": books, "lists": book_lists, "entities": entities, "mentions": dict(sorted(by_entity.items())),
-            "verses": {r: verses[r] for r in verse_order}, "edges": edges, "types": types,
+            "verses": {r: verses[r] for r in verse_order}, "refs": verse_order, "edges": edges, "types": types,
             "hash": b.info().get("content_sha256", "")}
 
 
@@ -148,22 +148,28 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const bookOf = r => r.split('.')[0];
 const bookName = Object.fromEntries(D.books.map(b => [b.osis, b.name]));
 const pretty = r => { const [b, c, v] = r.split('.'); return `${bookName[b] || b} ${c}:${v}`; };
-const order = Object.fromEntries(Object.keys(D.verses).map((r, i) => [r, i]));
 const bookIdx = Object.fromEntries(D.books.map((b, i) => [b.osis, i]));
 const refKey = r => { const [b, c, v] = r.split('.'); return [bookIdx[b] ?? 99, +c, +v]; };
 const cmpRef = (a, b) => { const x = refKey(a), y = refKey(b); return x[0]-y[0] || x[1]-y[1] || x[2]-y[2]; };
-const label = id => D.entities[id] ? D.entities[id].label : id;
+// Canonical verse order: prefer the shipped refs array. Fall back to sorting keys
+// with cmpRef, because json.dumps(..., sort_keys=True) reorders the verses map as strings.
+const verseRefs = (Array.isArray(D.refs) && D.refs.length) ? D.refs : Object.keys(D.verses).sort(cmpRef);
+const order = Object.fromEntries(verseRefs.map((r, i) => [r, i]));
+const label = id => Object.hasOwn(D.entities, id) ? D.entities[id].label : id;
 // mentions by verse: ref -> [[entity, pos, surface]]
 const VM = {};
 for (const [id, ms] of Object.entries(D.mentions)) for (const [ref, pos, s] of ms) (VM[ref] ||= []).push([id, pos, s]);
 for (const v of Object.values(VM)) v.sort((a, b) => a[1] - b[1]);
 // the distinct verses each entity is named in, in canonical order, with how many times in each
-const appearances = id => { const out = []; for (const [ref] of D.mentions[id] || []) { const last = out[out.length-1];
+const appearances = id => { const out = []; for (const [ref] of (Object.hasOwn(D.mentions, id) ? D.mentions[id] : [])) { const last = out[out.length-1];
   if (last && last[0] === ref) last[1]++; else out.push([ref, 1]); } return out; };
 const verseLink = (ref, e, hl) => '#verse/' + ref + (e || hl ? '?' + [e && 'e=' + encodeURIComponent(e), hl && 'hl=' + hl].filter(Boolean).join('&') : '');
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)); const [path, qs] = h.split('?');
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1)); }
+  catch (err) { return {kind: 'book', arg: '', e: null, hl: null}; }
+  const [path, qs] = h.split('?');
   const [kind, ...rest] = path.split('/'); const arg = rest.join('/'); const p = new URLSearchParams(qs || '');
   const hl = (p.get('hl') || '').match(/^(\d+)-(\d+)$/);
   return {kind: kind || 'book', arg, e: p.get('e'), hl: hl ? [+hl[1], +hl[2]] : null};
@@ -178,7 +184,7 @@ function renderLists(active) {
   const L = D.lists[book], el = document.getElementById('lists');
   if (!L) { el.innerHTML = `<p class="note small">Names not yet indexed for ${esc(bookName[book])}. People and places with verse positions are complete for Acts only so far.</p>`; return; }
   const sorted = xs => sortBy === 'alpha' ? xs : [...xs].sort((a, b) => b[1] - a[1] || label(a[0]).localeCompare(label(b[0])));
-  const ul = xs => `<ul class="names">${sorted(xs).map(([id, n]) => `<li><a href="#entity/${esc(id)}"${id === active ? ' class="on"' : ''} title="${esc(D.entities[id].brief)}">${esc(label(id))}<span class="n">${n}</span></a></li>`).join('')}</ul>`;
+  const ul = xs => `<ul class="names">${sorted(xs).map(([id, n]) => `<li><a href="#entity/${esc(id)}"${id === active ? ' class="on"' : ''} title="${esc(Object.hasOwn(D.entities, id) ? D.entities[id].brief : '')}">${esc(label(id))}<span class="n">${n}</span></a></li>`).join('')}</ul>`;
   el.innerHTML = `<div class="seg"><button class="btn" data-s="alpha" aria-pressed="${sortBy==='alpha'}">A to Z</button><button class="btn" data-s="count" aria-pressed="${sortBy==='count'}">Most named</button></div>`
     + `<input type="search" id="filter" placeholder="Filter names">`
     + `<h2>People in this book (${L.person.length})</h2>${ul(L.person)}<h2>Places in this book (${L.place.length})</h2>${ul(L.place)}`
@@ -225,9 +231,9 @@ function relRows(id, focus) {
 }
 
 function entityCard(id, ref) {
-  const E = D.entities[id];
+  const E = Object.hasOwn(D.entities, id) ? D.entities[id] : null;
   if (!E) return `<div class="card"><h3>Not found</h3><p class="small">No person or place with id “${esc(id)}” is in this reader.</p></div>`;
-  const ap = appearances(id), total = (D.mentions[id] || []).length;
+  const ap = appearances(id), total = (Object.hasOwn(D.mentions, id) ? D.mentions[id] : []).length;
   const perBook = {}; for (const [r, n] of ap) perBook[bookOf(r)] = (perBook[bookOf(r)] || 0) + n;
   const counts = Object.entries(perBook).map(([b, n]) => { const v = ap.filter(a => bookOf(a[0]) === b).length;
     return `named ${n} time${n === 1 ? '' : 's'} in ${esc(bookName[b])} (${v} verse${v === 1 ? '' : 's'})`; }).join('; ');
@@ -244,14 +250,14 @@ function entityCard(id, ref) {
 }
 
 function verseCard(ref, e, hl) {
-  if (!(ref in D.verses)) {
+  if (!Object.hasOwn(D.verses, ref)) {
     const b = bookOf(ref);
     return `<div class="card"><h3>${esc(pretty(ref))}</h3><p class="note small">${bookName[b] ? `Verse text for ${esc(bookName[b])} is not in the reader yet; names are indexed for Acts only so far.` : 'Not a verse reference this reader knows.'}</p></div>`;
   }
-  const i = order[ref], keys = Object.keys(D.verses), prevV = keys[i-1], nextV = keys[i+1];
+  const i = order[ref], prevV = verseRefs[i-1], nextV = verseRefs[i+1];
   const near = r => r && bookOf(r) === bookOf(ref);
   let nav = '';
-  if (e && D.entities[e]) {
+  if (e && Object.hasOwn(D.entities, e)) {
     const ap = appearances(e).map(a => a[0]);
     const prev = [...ap].reverse().find(r => cmpRef(r, ref) < 0), next = ap.find(r => cmpRef(r, ref) > 0);
     const pos = ap.indexOf(ref);
@@ -300,7 +306,7 @@ function render() {
   const t = r.kind === 'entity' ? label(r.arg) : r.kind === 'verse' ? pretty(r.arg) : bookName[book];
   document.title = t + ' · Bible book companion';
 }
-document.getElementById('credit').innerHTML = 'KJV text: public domain. Names and places: STEPBible TIPNR (CC BY 4.0), with this project’s corrections. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
+document.getElementById('credit').innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Hand-curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', render);
 render();
 </script></body></html>

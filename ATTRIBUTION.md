@@ -62,6 +62,18 @@ Apache-2.0 or MIT, copyright Almende B.V. and the visjs contributors. The copy u
 `build/vendor/vis-network.min.js` (SHA-256 `b427322a…ddf2c`) with its MIT notice in
 `build/vendor/vis-network.LICENSE-MIT`; the notice also stays in the file's header.
 
+## Reader
+
+`dist/reader/index.html` is a single-file, offline book companion built from the core file only
+(`dist/acts-core.sqlite`, CC BY 4.0). The share-alike Theographic layer is not opened. The page
+shows KJV verse text, names and places from STEPBible TIPNR, and the hand-curated relationships
+from `curation/` (`edges.csv`, `relations.csv`, `paul_itinerary.csv`, `edge_types.csv`).
+
+The reader credit line uses this TIPNR wording, and also credits the hand-curated relationships
+(CC BY 4.0) and the KJV text (public domain):
+
+- "Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table."
+
 ## This project's own code
 
 The scripts in `build/`, `bibleobj/`, `mcp_server/` and `tests/` have no licence chosen yet. That is Guy's call.

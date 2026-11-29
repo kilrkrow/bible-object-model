@@ -97,3 +97,54 @@ def test_graph_and_reader_link_both_ways():
     reader = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
     assert "#node/" in graph and "../reader/index.html" in graph and "#entity/" in graph and "#verse/" in graph
     assert "../graph/index.html#node/" in reader
+
+
+TIPNR_CREDIT = (
+    "Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), "
+    "CC BY 4.0. Changed: see the corrections table."
+)
+
+
+def test_verse_prev_next_in_canonical_order(data):
+    from bibleobj.graph import ref_order
+    refs = data["refs"]
+    assert refs == sorted(data["verses"], key=ref_order)
+    assert refs[refs.index("Acts.1.9") + 1] == "Acts.1.10"
+    assert refs[refs.index("Acts.1.26") + 1] == "Acts.2.1"
+    assert refs[refs.index("Acts.2.1") - 1] == "Acts.1.26"
+    # json.dumps(..., sort_keys=True) reorders the verses map as strings; the
+    # shipped refs array must still give canonical neighbours after embedding.
+    import json
+    embedded = json.loads(json.dumps(data, ensure_ascii=False, sort_keys=True))
+    er = embedded["refs"]
+    assert er[er.index("Acts.1.9") + 1] == "Acts.1.10"
+    assert er[er.index("Acts.1.26") + 1] == "Acts.2.1"
+    assert er[er.index("Acts.2.1") - 1] == "Acts.1.26"
+    assert sorted(embedded["verses"]) != list(er)
+    src = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
+    assert "prevV = verseRefs[i-1]" in src and "nextV = verseRefs[i+1]" in src
+    assert "Object.keys(D.verses), prevV" not in src
+
+
+def test_malformed_hash_falls_back_to_home():
+    src = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
+    assert "try { h = decodeURIComponent(location.hash.slice(1)); }" in src
+    assert "catch (err) { return {kind: 'book', arg: '', e: null, hl: null}; }" in src
+
+
+def test_entity_lookups_ignore_object_prototype():
+    src = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
+    assert "Object.hasOwn(D.entities" in src and "Object.hasOwn(D.mentions" in src
+    assert "Object.hasOwn(D.verses, ref)" in src
+    assert "const E = D.entities[id];" not in src
+    assert "const label = id => D.entities[id]" not in src
+
+
+def test_reader_credit_line_and_attribution(data):
+    page = make_reader.render(data)
+    assert TIPNR_CREDIT in page
+    assert "Hand-curated relationships for this project, CC BY 4.0." in page
+    att = (ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    assert "## Reader" in att
+    assert TIPNR_CREDIT in att
+    assert "hand-curated relationships" in att.lower()
