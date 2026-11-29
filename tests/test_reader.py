@@ -129,7 +129,7 @@ def test_verse_prev_next_in_canonical_order(data):
 def test_malformed_hash_falls_back_to_home():
     src = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
     assert "try { h = decodeURIComponent(location.hash.slice(1)); }" in src
-    assert "catch (err) { return {kind: 'book', arg: '', e: null, hl: null}; }" in src
+    assert "catch (err) { return {kind: 'book', arg: '', e: null, hl: null, s: null}; }" in src
 
 
 def test_entity_lookups_ignore_object_prototype():
@@ -148,3 +148,39 @@ def test_reader_credit_line_and_attribution(data):
     assert "## Reader" in att
     assert TIPNR_CREDIT in att
     assert "hand-curated relationships" in att.lower()
+
+
+# ------------------------------------------------------------- Greek name roots
+def test_name_roots_are_greek_proper_names(data, db):
+    morph = {(r, i): m for r, i, m in db.execute("SELECT ref, idx, morph FROM greek_words")}
+    strong_of = {(r, i): s for r, i, s in db.execute("SELECT ref, idx, strong FROM greek_words")}
+    for s, occ in data["roots"].items():
+        assert s in data["lexicon"] and data["lexicon"][s]["lemma"]
+        for ref, word, spans, kjv in occ:
+            assert ref.split(".")[0] in ("Acts", "John")
+    # every root listed on an entity is tagged as a name (person, place or their group) in TAGNT, never a title
+    for eid, e in data["entities"].items():
+        for s, n in e.get("roots", []):
+            assert 0 < n <= len(data["mentions"].get(eid, [])), eid
+            tags = {morph[k].split("-")[-1] for k, v in strong_of.items() if v == s}
+            assert tags & {"P", "L", "PG", "LG"}, (eid, s, tags)
+
+
+def test_jacob_root_is_iakob_not_theos(data):
+    roots = dict(data["entities"]["jacob"]["roots"])
+    assert "G2384" in roots and "G2316" not in roots  # Ἰακώβ, not θεός (God is a title, -T)
+    assert data["lexicon"]["G2384"]["translit"] == "Iakōb"
+    assert dict(data["entities"]["paul"]["roots"]).keys() >= {"G3972", "G4569"}  # Paulos and Saulos
+
+
+def test_root_highlights_match_verse_text(data):
+    for s, occ in data["roots"].items():
+        for ref, word, spans, kjv in occ:
+            if ref in data["verses"]:
+                assert " ".join(data["verses"][ref][a:b] for a, b in spans) == kjv, (s, ref)
+
+
+def test_entity_strongs_come_from_tipnr(data, db):
+    tip = dict(db.execute("SELECT id, ustrong FROM entities"))
+    for eid, e in data["entities"].items():
+        assert e["strong"] == (tip[eid] or "")
