@@ -24,7 +24,7 @@ recipients of Paul's letters); Greek and speakers for Acts and John.
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
 | `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader, index export. |
 | `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data) and `test_index_export.py` (`index-acts.json`). `python -m pytest -q tests/` |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_index_export.py` (`index-acts.json`) and `test_graph_search.py` (the graph search box). `python -m pytest -q tests/` |
 | `reports/` | Gate results, hand-checked samples (links, word alignment, speakers), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
