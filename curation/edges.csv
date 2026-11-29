@@ -1,4 +1,4 @@
-subject,type,object,ref,quote,note
+subject,type,object,ref,quote,note,basis
 paul,wrote_to,rome,Rom.1.7,To all that be in Rome,"Paul names himself as writer in Rom 1:1"
 paul,wrote_to,corinth,1Cor.1.2,the church of God which is at Corinth,"Paul names himself as writer in 1 Cor 1:1"
 paul,wrote_to,corinth,2Cor.1.1,the church of God which is at Corinth,"Paul names himself as writer in this verse"
@@ -34,3 +34,29 @@ paul,visited,galatia,Acts.16.6,gone throughout Phrygia and the region of Galatia
 paul,visited,galatia,Acts.18.23,went over all the country of Galatia and Phrygia in order,A region he travelled through; not a numbered stop on the route
 paul,visited,phrygia,Acts.18.23,went over all the country of Galatia and Phrygia in order,A region he travelled through; not a numbered stop on the route
 paul,visited,achaia,Acts.18.12,when Gallio was the deputy of Achaia,Paul is brought before Achaia's governor at Corinth; not a numbered stop on the route
+elimelech,spouse_of,naomi,Ruth.1.2,the name of his wife Naomi,,
+elimelech,parent_of,mahlon,Ruth.1.2,the name of his two sons Mahlon and Chilion,,
+elimelech,parent_of,chilion,Ruth.1.2,the name of his two sons Mahlon and Chilion,,
+naomi,parent_of,mahlon,Ruth.1.5,the woman was left of her two sons,"Her two sons are Mahlon and Chilion, named at the start of the verse",
+naomi,parent_of,chilion,Ruth.1.5,the woman was left of her two sons,"Her two sons are Mahlon and Chilion, named at the start of the verse",
+mahlon,sibling_of,chilion,Ruth.1.2,his two sons Mahlon and Chilion,,
+mahlon,spouse_of,ruth,Ruth.4.10,"Ruth the Moabitess, the wife of Mahlon",,
+chilion,spouse_of,orpah,Ruth.1.4,the name of the one was Orpah,"1:4 names the two sons' wives, Orpah and Ruth, without pairing them; 4:10 makes Ruth the wife of Mahlon, so Orpah was Chilion's","inferred from Ruth 1:4 and 4:10"
+boaz,kin_of,elimelech,Ruth.2.1,"a kinsman of her husband’s, a mighty man of wealth, of the family of Elimelech",Boaz is named at the end of the verse,
+boaz,spouse_of,ruth,Ruth.4.13,"Boaz took Ruth, and she was his wife",,
+ruth,parent_of,obed,Ruth.4.13,she bare a son,The son is named Obed in 4:17,
+boaz,parent_of,obed,Ruth.4.21,Boaz begat Obed,,
+tamar,parent_of,perez,Ruth.4.12,"Pharez, whom Tamar bare unto Judah",KJV spells Perez 'Pharez',
+judah,parent_of,perez,Ruth.4.12,"Pharez, whom Tamar bare unto Judah","Judah the patriarch, son of Jacob",
+perez,parent_of,hezron,Ruth.4.18,Pharez begat Hezron,,
+hezron,parent_of,ram,Ruth.4.19,Hezron begat Ram,,
+ram,parent_of,amminadab,Ruth.4.19,Ram begat Amminadab,,
+amminadab,parent_of,nahshon,Ruth.4.20,Amminadab begat Nahshon,,
+nahshon,parent_of,salmon,Ruth.4.20,Nahshon begat Salmon,,
+salmon,parent_of,boaz,Ruth.4.21,Salmon begat Boaz,,
+obed,parent_of,jesse,Ruth.4.22,Obed begat Jesse,,
+jesse,parent_of,david,Ruth.4.22,Jesse begat David,,
+elimelech,visited,moab,Ruth.1.2,they came into the country of Moab,"Elimelech, Naomi and their two sons",
+naomi,visited,moab,Ruth.1.2,they came into the country of Moab,"Elimelech, Naomi and their two sons",
+naomi,visited,bethlehem,Ruth.1.19,they came to Bethlehem,Naomi returns with Ruth,
+ruth,visited,bethlehem,Ruth.1.19,they came to Bethlehem,Ruth comes with Naomi,

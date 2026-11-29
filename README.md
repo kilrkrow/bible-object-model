@@ -6,8 +6,9 @@ on and the exact words in that verse. Under the English words of Acts and John s
 "love" in John 21 resolves to agapaō or phileō, and a **speaker layer** that says who is talking. One data
 file feeds a Python library, an MCP server, a graph viewer, a map of Paul's travels and an optional Obsidian vault.
 
-Scope this round: the whole KJV as text; people, places and relationships in depth for Acts (plus the
-recipients of Paul's letters); Greek and speakers for Acts and John.
+Scope this round: the whole KJV as text; people, places and relationships in depth for Acts and Ruth (plus the
+recipients of Paul's letters); Greek and speakers for Acts and John. A book is indexed by adding it to
+`INDEXED_BOOKS` in `build/build.py` and fixing what the gates report; `reports/ruth-review.md` shows what that takes.
 
 ## What is here
 
@@ -16,15 +17,15 @@ recipients of Paul's letters); Greek and speakers for Acts and John.
 | `dist/acts-core.sqlite` | The data file (CC BY 4.0). See "What is in the data file" below. |
 | `dist/acts-theographic.sqlite` | Optional share-alike layer (CC BY-SA 4.0), separate on purpose; see ATTRIBUTION.md. |
 | `dist/graph/index.html` | The relationship graph. One file, works offline. Tick relationship types on and off; click a node or a line to see the verse. |
-| `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Full for Acts; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
+| `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Full for Acts and Ruth; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
 | `dist/maps/` | Paul's route: `paul-journeys.svg` (offline), `paul-journeys.html` (zoomable, needs internet), GeoJSON. |
 | `dist/vault/` | Obsidian vault (optional view): people, places, groups, speeches, chapters of Acts. |
 | `bibleobj/` | Python library (`from bibleobj import Bible`). |
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
 | `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader. |
 | `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers) and `test_reader.py` (the book companion's data). `python -m pytest -q tests/` |
-| `reports/` | Gate results, hand-checked samples (links, word alignment, speakers), the five MCP questions. |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data) and `test_ruth.py` (Ruth's names, corrections and genealogy). `python -m pytest -q tests/` |
+| `reports/` | Gate results, hand-checked samples (links, word alignment, speakers), every name in Ruth checked by hand (`ruth-review.md`), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
 ## Run it on Windows (no WSL)
@@ -101,7 +102,7 @@ The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `
 | Table | What it holds |
 |---|---|
 | `verses`, `books`, `chapters` | All 66 books of the KJV (31,102 verses). |
-| `entities`, `aliases`, `mentions` | People, places, groups and speeches; every name occurrence in Acts with its exact position. |
+| `entities`, `aliases`, `mentions` | People, places, groups and speeches; every name occurrence in Acts and Ruth with its exact position. |
 | `edges`, `edge_types` | The typed relationship graph. Each edge: subject, type, object, ref, character span, quote, basis. |
 | `relations`, `itinerary` | Views over `edges` with the first pass's column names (family links; Paul's route). |
 | `speeches`, `utterances` | Who speaks which characters of which verse in Acts and John, each span with a basis. |

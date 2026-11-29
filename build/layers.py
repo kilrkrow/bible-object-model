@@ -64,8 +64,8 @@ def insert_other_books(db, allv):
     for r in allv:
         by_book[r[1]].append(r)
     for i, (fname, osis) in enumerate(BOOKS):
-        if osis == "Acts":
-            continue
+        if db.execute("SELECT 1 FROM books WHERE osis=?", (osis,)).fetchone():
+            continue  # an indexed book, already loaded by build.py
         chap = defaultdict(lambda: [0, 0])
         tw = tc = 0
         for ref, b, c, v, text in by_book[osis]:
@@ -372,7 +372,9 @@ def build(db, src, root, read_csv):
     for pid, seq, place, ref, leg, q, source in db.execute("SELECT * FROM itinerary ORDER BY person_id, seq"):
         add_edge(pid, "visited", place, ref, q, "stated in the verse", source, seq=seq, attrs={"leg": leg})
     for r in sorted(read_csv(root / "curation/edges.csv"), key=lambda r: (r["subject"], r["type"], r["object"], r["ref"])):
-        add_edge(r["subject"], r["type"], r["object"], r["ref"], r["quote"], "stated in the verse", "curation", r["note"])
+        # basis: empty means the verse states it; otherwise how it was worked out (e.g. "inferred from Ruth 1:4 and 4:10")
+        add_edge(r["subject"], r["type"], r["object"], r["ref"], r["quote"], (r.get("basis") or "").strip() or "stated in the verse",
+                 "curation", r["note"])
 
     # --- words of Jesus (red letter) in Acts and John
     rl = parse_osis(src / "kjv-redletter" / "eng-kjv.osis.xml", set(TOKEN_BOOKS))

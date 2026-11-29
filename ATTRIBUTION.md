@@ -15,7 +15,7 @@ Nothing share-alike is in it.
 | OpenBible.info Bible Geocoding Data, https://github.com/openbibleinfo/Bible-Geocoding-Data | Coordinates and confidence for places | CC BY 4.0 | `7eb18a5ee62f27b9b93bd6689ea272d76dd23b8f` |
 | STEPBible TAGNT (Translators Amalgamated Greek NT) and TBESG (Translators Brief lexicon of Extended Strongs for Greek), Tyndale House Cambridge, https://github.com/STEPBible/STEPBible-Data | The Greek words of the NT with Strong's numbers, morphology and English glosses (we keep the Textus Receptus readings, the KJV's Greek base), and the Greek lemma for each Strong's number | CC BY 4.0 | `5de0a47f35f0fc13dfe1430d104e5db8a4285f9c` |
 | KJV in OSIS XML from the open-bibles collection, https://github.com/seven1m/open-bibles | Only its red-letter markup: which words of John and Acts are Jesus speaking | public domain | `8b330654ade69f7c96268c761da18dc83a1f49b7` |
-| Hand curation for this project (`curation/`) | Ids for hard names, KJV spellings, people groups, corrections, the typed relationships (`edges.csv`, `relations.csv`, `paul_itinerary.csv`), the open list of relationship types (`edge_types.csv`), speech boundaries (`speeches.csv`) | CC BY 4.0 | this repository |
+| Hand curation for this project (`curation/`) | Ids for hard names, KJV spellings, people groups, corrections, the typed relationships (`edges.csv`, `relations.csv`, `paul_itinerary.csv`; Ruth's are in `edges.csv`), the open list of relationship types (`edge_types.csv`), speech boundaries (`speeches.csv`) | CC BY 4.0 | this repository |
 
 Required credit lines:
 

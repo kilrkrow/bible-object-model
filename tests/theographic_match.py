@@ -1,4 +1,4 @@
-"""Gate 3 helper: how many of Theographic's people and places in Acts have an id here.
+"""Gate 3 helper: how many of Theographic's people and places in the indexed books (Acts, Ruth) have an id here.
 
 Theographic (CC BY-SA 4.0) is read straight from the pinned source for this check only.
 A Theographic entity counts as matched when one of our entities shares a name with it
@@ -16,10 +16,12 @@ def norm(s):
 def compare(core=ROOT / "dist/acts-core.sqlite", src=ROOT / "sources/theographic/json"):
     people = {p["id"]: p["fields"] for p in json.loads((src / "people.json").read_text(encoding="utf-8"))}
     places = {p["id"]: p["fields"] for p in json.loads((src / "places.json").read_text(encoding="utf-8"))}
+    db0 = sqlite3.connect(core)
+    books = tuple(sorted({r.split(".")[0] + "." for (r,) in db0.execute("SELECT DISTINCT ref FROM mentions")}))
     refs = collections.defaultdict(set)
     for v in json.loads((src / "verses.json").read_text(encoding="utf-8")):
         f = v["fields"]
-        if f["osisRef"].startswith("Acts."):
+        if f["osisRef"].startswith(books):
             for k in ("people", "places"):
                 for tid in f.get(k, []):
                     refs[tid].add(f["osisRef"])
