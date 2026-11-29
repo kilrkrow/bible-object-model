@@ -13,6 +13,9 @@ Routes live in the URL hash, so links survive a reload and work from disk:
     #book/Acts                      the lists for a book
     #entity/paul                    a person or place
     #verse/Acts.18.19?e=paul&hl=4-22   a verse, with paul's mention marked and characters 4 to 22 highlighted
+    #root/G2384                     a Greek name root (Strong's number): the names it is the root of, every place
+                                    it occurs in Acts and John, and how the KJV renders it
+    #verse/Acts.3.13?s=G2384        a verse with the KJV words aligned to that root marked
 
 Data comes from the core file only (dist/acts-core.sqlite, CC BY 4.0). The share-alike Theographic layer is
 not opened. Only Acts has full mention data so far; every other book says so instead of showing empty lists
@@ -35,6 +38,50 @@ def pretty_book(name):
     """'1Corinthians' -> '1 Corinthians', 'SongofSolomon' -> 'Song of Solomon'."""
     name = re.sub(r"^([1-3])(?=[A-Z])", r"\1 ", name)
     return re.sub(r"(?<=[a-z])of(?=[A-Z])", " of ", name)
+
+
+NAME_TAGS = {"P", "L", "PG", "LG"}  # TAGNT morph suffixes for names of people, places and their groups
+
+
+def is_name(morph):
+    """A Greek proper name (N-GSM-P, N-DSF-L, N-NPM-PG...). Titles and divine names (-T: God, Lord, Christ) are not."""
+    parts = (morph or "").split("-")
+    return morph[:1] in ("N", "A") and len(parts) > 2 and parts[-1] in NAME_TAGS
+
+
+def name_roots(q, embedded):
+    """The Greek root of each name: the proper noun each mention's KJV word is aligned to, by Strong's number.
+
+    Returns ({"by_entity": {id: [[strong, mentions]]}, "occurrences": {strong: [[ref, greek, [[start, end]...], kjv]]}},
+    lexicon). Occurrences cover the Greek layer (Acts and John); English spans are the KJV words aligned to that
+    Greek word (machine-drafted), for highlighting.
+    """
+    rows = q("""SELECT m.entity_id, m.ref, m.pos, g.strong, g.morph FROM mentions m
+                JOIN tokens t ON t.ref = m.ref AND t.start < m.pos + length(m.surface) AND t."end" > m.pos
+                JOIN alignments a ON a.ref = t.ref AND a.token_idx = t.idx
+                JOIN greek_words g ON g.ref = a.ref AND g.idx = a.greek_idx""")
+    per = defaultdict(lambda: defaultdict(set))
+    for r in rows:
+        if is_name(r["morph"]):
+            per[r["entity_id"]][r["strong"]].add((r["ref"], r["pos"]))
+    by_entity = {e: [[s_, len(ms)] for s_, ms in sorted(d.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
+                 for e, d in sorted(per.items())}
+    strongs = sorted({s_ for d in per.values() for s_ in d})
+    occ = defaultdict(dict)
+    for s_ in strongs:
+        for r in q("""SELECT g.ref, g.idx, g.word, t.start, t."end" AS e, t.text FROM greek_words g
+                      LEFT JOIN alignments a ON a.ref = g.ref AND a.greek_idx = g.idx
+                      LEFT JOIN tokens t ON t.ref = a.ref AND t.idx = a.token_idx WHERE g.strong = ?""", s_):
+            o = occ[s_].setdefault((r["ref"], r["idx"]), [r["ref"], r["word"], []])
+            if r["start"] is not None:
+                o[2].append([r["start"], r["e"], r["text"]])
+    # each occurrence: [ref, greek word, [[start, end]...], the KJV words aligned to it]
+    occurrences = {s_: [[o[0], o[1], [x[:2] for x in sorted(o[2])], " ".join(x[2] for x in sorted(o[2]))] for k, o in sorted(occ[s_].items(), key=lambda kv: (ref_order(kv[0][0]), kv[0][1]))]
+                   for s_ in strongs}
+    wanted = set(strongs)
+    lex = {r["strong"]: {"lemma": r["lemma"] or "", "translit": r["translit"] or "", "gloss": (r["gloss"] or "").strip()}
+           for r in q("SELECT strong, lemma, translit, gloss FROM lexicon") if r["strong"] in wanted}
+    return {"by_entity": by_entity, "occurrences": occurrences}, dict(sorted(lex.items()))
 
 
 def reader_data(db_path=CORE):
@@ -76,8 +123,16 @@ def reader_data(db_path=CORE):
                          "inverse_accessor": t["inverse_accessor"] or t["inverse"] or t["type"],
                          "description": t["description"] or ""}
              for t in q("SELECT type, inverse, accessor, inverse_accessor, description FROM edge_types ORDER BY type")}
+    tip = {r["id"]: r for r in q("SELECT id, ustrong, tipnr_key FROM entities")}
+    for i in ids:
+        entities[i]["strong"] = tip[i]["ustrong"] or ""
+        entities[i]["tipnr"] = tip[i]["tipnr_key"] or ""
+    roots, root_info = name_roots(q, set(verses))
+    for i, rs in roots["by_entity"].items():
+        entities[i]["roots"] = rs
     return {"books": books, "lists": book_lists, "entities": entities, "mentions": dict(sorted(by_entity.items())),
             "verses": {r: verses[r] for r in verse_order}, "refs": verse_order, "edges": edges, "types": types,
+            "roots": roots["occurrences"], "lexicon": root_info,
             "hash": b.info().get("content_sha256", "")}
 
 
@@ -125,6 +180,8 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top
 .verse a.nm{color:inherit;border-bottom:1px dotted var(--muted)}.verse a.nm:hover{text-decoration:none;border-bottom-style:solid}
 .verse a.nm.focus{background:var(--focus);border-bottom:2px solid var(--link);border-radius:3px;padding:0 1px}
 .verse mark.hl{background:var(--mark);color:inherit;border-radius:3px}
+.verse mark.rt{background:none;color:var(--accent);font-weight:650;border-bottom:2px solid var(--accent)}
+.gk{font-family:"Gentium Plus","SBL Greek","Times New Roman",serif;font-size:1.08em}
 .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.nav .sp{flex:1}
 .rel{border-top:1px solid var(--line);padding:7px 0}.rel q{display:block;color:var(--muted);font-size:14px}
 .rel .t{color:var(--accent);font-weight:600}
@@ -163,16 +220,20 @@ for (const v of Object.values(VM)) v.sort((a, b) => a[1] - b[1]);
 // the distinct verses each entity is named in, in canonical order, with how many times in each
 const appearances = id => { const out = []; for (const [ref] of (Object.hasOwn(D.mentions, id) ? D.mentions[id] : [])) { const last = out[out.length-1];
   if (last && last[0] === ref) last[1]++; else out.push([ref, 1]); } return out; };
-const verseLink = (ref, e, hl) => '#verse/' + ref + (e || hl ? '?' + [e && 'e=' + encodeURIComponent(e), hl && 'hl=' + hl].filter(Boolean).join('&') : '');
+const verseLink = (ref, e, hl, s) => { const qs = [e && 'e=' + encodeURIComponent(e), hl && 'hl=' + hl, s && 's=' + s].filter(Boolean);
+  return '#verse/' + ref + (qs.length ? '?' + qs.join('&') : ''); };
+const lex = s => Object.hasOwn(D.lexicon, s) ? D.lexicon[s] : null;
+const rootOcc = s => Object.hasOwn(D.roots, s) ? D.roots[s] : [];
 
 function route() {
   let h;
   try { h = decodeURIComponent(location.hash.slice(1)); }
-  catch (err) { return {kind: 'book', arg: '', e: null, hl: null}; }
+  catch (err) { return {kind: 'book', arg: '', e: null, hl: null, s: null}; }
   const [path, qs] = h.split('?');
   const [kind, ...rest] = path.split('/'); const arg = rest.join('/'); const p = new URLSearchParams(qs || '');
   const hl = (p.get('hl') || '').match(/^(\d+)-(\d+)$/);
-  return {kind: kind || 'book', arg, e: p.get('e'), hl: hl ? [+hl[1], +hl[2]] : null};
+  const s = (p.get('s') || '').match(/^[GH]\d{4}[A-Za-z]?$/);
+  return {kind: kind || 'book', arg, e: p.get('e'), hl: hl ? [+hl[1], +hl[2]] : null, s: s ? s[0] : null};
 }
 let book = 'Acts', sortBy = 'alpha';
 const sel = document.getElementById('book');
@@ -197,10 +258,12 @@ function renderLists(active) {
 }
 
 // Verse text split at every mention and highlight boundary; each name links to its own entity id.
-function verseHtml(ref, focus, hl) {
+function verseHtml(ref, focus, hl, rs) {
   const text = D.verses[ref], ms = VM[ref] || [];
+  rs = rs || [];
   const cuts = new Set([0, text.length]);
   for (const [, p, s] of ms) { cuts.add(p); cuts.add(p + s.length); }
+  for (const [a, b] of rs) { cuts.add(a); cuts.add(b); }
   if (hl) { cuts.add(Math.max(0, hl[0])); cuts.add(Math.min(text.length, hl[1])); }
   const cs = [...cuts].sort((a, b) => a - b); let out = '';
   const hlq = hl ? hl.join('-') : null;
@@ -208,6 +271,7 @@ function verseHtml(ref, focus, hl) {
     const a = cs[i], b = cs[i+1]; let s = esc(text.slice(a, b));
     const m = ms.find(([, p, t]) => p <= a && a < p + t.length);
     if (m) s = `<a class="nm${m[0] === focus ? ' focus' : ''}" href="${verseLink(ref, m[0], hlq)}" title="${esc(label(m[0]))}">${s}</a>`;
+    if (rs.some(([x, y]) => x <= a && a < y)) s = `<mark class="rt">${s}</mark>`;
     if (hl && a >= hl[0] && a < hl[1]) s = `<mark class="hl">${s}</mark>`;
     out += s;
   }
@@ -241,15 +305,21 @@ function entityCard(id, ref) {
                         : `<span class="small">Not in the graph yet: no relationships recorded.</span>`;
   const first = ap.length && !ref ? `<a class="btn" href="${verseLink(ap[0][0], id)}">First appearance: ${pretty(ap[0][0])} →</a>` : '';
   const rel = relRows(id, id);
+  const roots = (E.roots || []).map(([s, n]) => { const L = lex(s);
+    return `<a class="chip" href="#root/${s}" title="${esc(L ? L.gloss : '')}"><span class="gk">${esc(L ? L.lemma : s)}</span> ${esc(L ? L.translit : '')} · ${s}<sup>×${n}</sup></a>`; }).join('');
+  const rootsHtml = (roots || E.strong) ? `<h2>Name in the original</h2>`
+    + (roots ? `<div class="chips">${roots}</div><p class="small">The Greek word the KJV name translates, by Strong's number (×n of the ${total} mention${total === 1 ? '' : 's'}). From the machine-drafted KJV-to-Greek word alignment, names only; titles such as God, Lord or Christ are left out.</p>` : '')
+    + (E.strong ? `<p class="small">TIPNR identifies this ${esc(E.kind)} by Strong's <b>${esc(E.strong)}</b>${E.tipnr ? ` (<code>${esc(E.tipnr)}</code>)` : ''}: its number for the name across the whole Bible.</p>` : '') : '';
   return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3><p>${esc(E.brief)}</p>`
     + `<p class="small">${total ? counts[0].toUpperCase() + counts.slice(1) + '.' : 'Not named in any indexed book (it is a node of the relationship graph).'}</p>`
     + `<div class="nav">${first}${graph}</div>`
     + (ap.length ? `<h2>Verses</h2><div class="chips">${ap.map(([r, n]) => `<a class="chip${r === ref ? ' on' : ''}" href="${verseLink(r, id)}">${bookOf(r) === book ? r.split('.').slice(1).join(':') : pretty(r)}${n > 1 ? `<sup>×${n}</sup>` : ''}</a>`).join('')}</div>` : '')
+    + rootsHtml
     + (rel ? `<h2 style="margin-top:22px">Relationships</h2>${rel}` : '<p class="small">No relationships recorded yet.</p>')
     + '</div>';
 }
 
-function verseCard(ref, e, hl) {
+function verseCard(ref, e, hl, s) {
   if (!Object.hasOwn(D.verses, ref)) {
     const b = bookOf(ref);
     return `<div class="card"><h3>${esc(pretty(ref))}</h3><p class="note small">${bookName[b] ? `Verse text for ${esc(bookName[b])} is not in the reader yet; names are indexed for Acts only so far.` : 'Not a verse reference this reader knows.'}</p></div>`;
@@ -265,9 +335,19 @@ function verseCard(ref, e, hl) {
       + `<span class="small">${esc(label(e))}${pos >= 0 ? `, ${pos + 1} of ${ap.length}` : ''}</span>`
       + `<a class="btn" ${next ? `href="${verseLink(next, e)}"` : 'aria-disabled="true"'}>Next appearance${next ? ': ' + pretty(next) : ''} →</a></div>`;
   }
+  let rs = [];
+  if (s && lex(s)) {
+    const L = lex(s), occ = rootOcc(s), here = occ.filter(o => o[0] === ref);
+    rs = here.flatMap(o => o[2]);
+    const refs = [...new Set(occ.map(o => o[0]).filter(r => Object.hasOwn(D.verses, r)))];
+    const prev = [...refs].reverse().find(r => cmpRef(r, ref) < 0), next = refs.find(r => cmpRef(r, ref) > 0);
+    nav += `<div class="nav"><a class="btn" ${prev ? `href="${verseLink(prev, null, null, s)}"` : 'aria-disabled="true"'}>← Previous${prev ? ': ' + pretty(prev) : ''}</a>`
+      + `<span class="small"><a href="#root/${s}"><span class="gk">${esc(L.lemma)}</span> ${esc(L.translit)} ${s}</a>${here.length ? ': ' + here.map(o => `<span class="gk">${esc(o[1])}</span>`).join(', ') : ''}</span>`
+      + `<a class="btn" ${next ? `href="${verseLink(next, null, null, s)}"` : 'aria-disabled="true"'}>Next${next ? ': ' + pretty(next) : ''} →</a></div>`;
+  }
   const names = (VM[ref] || []).filter((m, k, a) => a.findIndex(x => x[0] === m[0]) === k);
   const rels = D.edges.filter(x => x.ref === ref);
-  return `<div class="card"><div class="kind">Verse</div><h3>${pretty(ref)}</h3>${nav}<p class="verse">${verseHtml(ref, e, hl)}</p>`
+  return `<div class="card"><div class="kind">Verse</div><h3>${pretty(ref)}</h3>${nav}<p class="verse">${verseHtml(ref, e, hl, rs)}</p>`
     + `<div class="nav small">${near(prevV) ? `<a href="${verseLink(prevV, e)}">← ${pretty(prevV)}</a>` : ''}<span class="sp"></span>${near(nextV) ? `<a href="${verseLink(nextV, e)}">${pretty(nextV)} →</a>` : ''}</div>`
     + (names.length ? `<h2>Named in this verse</h2><div class="chips">${names.map(([id]) => `<a class="chip${id === e ? ' on' : ''}" href="#entity/${esc(id)}">${esc(label(id))}</a>`).join('')}</div>` : (D.lists[bookOf(ref)] ? '<p class="small">No indexed names in this verse.</p>' : ''))
     + (rels.length ? `<h2>Relationships resting on this verse</h2>` + rels.map(x => {
@@ -275,6 +355,26 @@ function verseCard(ref, e, hl) {
         return `<div class="rel"><a href="#entity/${esc(x.subject)}">${esc(label(x.subject))}</a> <span class="t">${esc(x.type.replace(/_/g, ' '))}</span> <a href="#entity/${esc(x.object)}">${esc(label(x.object))}</a>`
           + ` · <a href="${verseLink(ref, e, on ? null : x.start + '-' + x.end)}">${on ? 'clear highlight' : 'highlight quote'}</a><q>${esc(x.quote)}</q></div>`; }).join('') : '')
     + '</div>';
+}
+
+function rootCard(s) {
+  const L = lex(s);
+  if (!L) return `<div class="card"><h3>Not found</h3><p class="small">No name root “${esc(s)}” is in this reader.</p></div>`;
+  const occ = rootOcc(s), named = Object.entries(D.entities).filter(([, E]) => (E.roots || []).some(r => r[0] === s))
+    .map(([id, E]) => [id, E.roots.find(r => r[0] === s)[1]]).sort((a, b) => b[1] - a[1] || label(a[0]).localeCompare(label(b[0])));
+  const kjv = {}; for (const o of occ) { const w = o[3] || '(no KJV word aligned)'; kjv[w] = (kjv[w] || 0) + 1; }
+  const byBook = {}; for (const o of occ) (byBook[bookOf(o[0])] ||= []).push(o);
+  return `<div class="card"><div class="kind">Greek name · Strong's ${esc(s)}</div><h3><span class="gk">${esc(L.lemma)}</span> <span class="small">${esc(L.translit)}</span></h3>`
+    + `<p>${esc(L.gloss)}</p><p class="small">${occ.length} occurrence${occ.length === 1 ? '' : 's'} in the Greek of Acts and John (Textus Receptus, STEPBible TAGNT).</p>`
+    + (named.length ? `<h2>Names it is the root of</h2><div class="chips">${named.map(([id, n]) => `<a class="chip" href="#entity/${esc(id)}">${esc(label(id))}<sup>×${n}</sup></a>`).join('')}</div>` : '')
+    + `<h2>How the KJV renders it</h2><div class="chips">${Object.entries(kjv).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([w, n]) => `<span class="chip">${esc(w)}<sup>×${n}</sup></span>`).join('')}</div>`
+    + Object.entries(byBook).map(([b, os]) => { const refs = [...new Set(os.map(o => o[0]))];
+        const embedded = refs.some(r => Object.hasOwn(D.verses, r));
+        return `<h2>${esc(bookName[b] || b)} (${os.length})</h2><div class="chips">${refs.map(r => Object.hasOwn(D.verses, r)
+          ? `<a class="chip" href="${verseLink(r, null, null, s)}">${r.split('.').slice(1).join(':')}</a>`
+          : `<span class="chip" style="opacity:.6">${r.split('.').slice(1).join(':')}</span>`).join('')}</div>`
+          + (embedded ? '' : `<p class="small">Verse text for ${esc(bookName[b] || b)} is not in the reader yet.</p>`); }).join('')
+    + `<p class="small">The link from each KJV word to its Greek word is machine-drafted (IBM Model 1 with STEPBible glosses), not hand-checked.</p></div>`;
 }
 
 function bookCard() {
@@ -296,17 +396,19 @@ function render() {
     html = entityCard(r.arg, null);
   } else if (r.kind === 'verse') {
     active = r.e; if (bookName[bookOf(r.arg)]) book = bookOf(r.arg);
-    html = verseCard(r.arg, r.e, r.hl) + (r.e ? entityCard(r.e, r.arg) : '');
+    html = verseCard(r.arg, r.e, r.hl, r.s) + (r.e ? entityCard(r.e, r.arg) : '');
+  } else if (r.kind === 'root') {
+    html = rootCard(r.arg);
   } else {
     if (bookName[r.arg]) book = r.arg;
     html = bookCard();
   }
   main.innerHTML = html; main.scrollTop = 0;
   renderLists(active);
-  const t = r.kind === 'entity' ? label(r.arg) : r.kind === 'verse' ? pretty(r.arg) : bookName[book];
+  const t = r.kind === 'entity' ? label(r.arg) : r.kind === 'verse' ? pretty(r.arg) : r.kind === 'root' ? (lex(r.arg) ? lex(r.arg).translit + ' ' + r.arg : r.arg) : bookName[book];
   document.title = t + ' · Bible book companion';
 }
-document.getElementById('credit').innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Hand-curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
+document.getElementById('credit').innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Hand-curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', render);
 render();
 </script></body></html>
