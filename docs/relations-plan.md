@@ -47,7 +47,7 @@ The model never runs inside the build. Drafts are committed data, so the build s
 This follows what speakers already do (curated spans plus drafted spans, with the sample accuracy reported):
 
 - Edges carry a basis of `curated`, `pattern` or `drafted`. Draft rows that pass every build check ship as
-  `drafted`. The graph and the reader can show or hide them, and mark them.
+  `drafted`. The graph and the reader draw them dashed and hide them by default, with a switch to show them.
 - A person promotes a draft to `curated` by moving the row to `edges.csv`. Rejections go to
   `curation/drafts/rejected.csv` with a reason, so a later pass doesn't propose the same edge again.
 - Each book's gate reports a random sample of drafted edges checked by hand, with the count right.
@@ -140,8 +140,9 @@ The list is written into a test before the pass runs, so the pass is measured ag
 
 - Input per chapter: the KJV text with mention spans and ids, the edge-type list with descriptions, and these rules.
   Output: CSV rows only.
-- One chapter per call, and Mark is 16 calls, so a person can review the run. Use a frontier model for drafting. A
-  local model (Ollama) may run a second-opinion check, but its disagreements are only flags for review.
+- One chapter per call, and Mark is 16 calls, so a person can review the run. Drafting uses a frontier model (Grok
+  Bot), and checking uses a different one (Claude Code). A local model (Ollama) may give a second opinion, but its
+  disagreements are only flags for review.
 - Record the model, date and prompt version in a header comment of each draft file. That describes how the draft was
   made, not the build.
 
@@ -151,10 +152,24 @@ The list is written into a test before the pass runs, so the pass is measured ag
 - Any edge from Theographic or other share-alike data in core.
 - Copying any commercial study Bible's categories, colours or tagged data.
 
-## Open questions
+## Who does what
 
-1. Should drafted edges ship in the public graph before review, marked as drafted, or only once curated? The plan
-   assumes they ship marked.
-2. Who reviews: the maintainer by hand, or a second-model check plus the maintainer's sample?
-3. What is the right `unnamed` id scheme, so that the same unnamed person in a parallel account is a separate id until
-   parallels are linked?
+Rule: **the model that drafts edges never grades them.**
+
+| Work | Who |
+|---|---|
+| Slices 0, 1, 2, 3, 5, 9 (code and name indexing) | Claude Code |
+| Mark gold set, written from the text before the pipeline exists; Claude reviews it, then it goes into the test | Grok Bot |
+| Draft pass (slice 4, later 6–8), one chapter per run, to `curation/drafts/<Book>.csv` with model, date and prompt version in the header | Grok Bot |
+| The 40-edge hand check of each book's drafts | Claude Code |
+| Optional local Ollama second opinion (review flags only) | either |
+| Deploys of the live site | Grok Bot |
+
+Order: merge this plan, then slices 0 and 1 (Claude) alongside the gold set (Grok), then slice 2, then slice 4.
+
+## Open questions (current leanings; the maintainer decides)
+
+1. **Drafted edges in the public graph:** ship them marked (dashed) but hidden by default until curated.
+2. **Review:** the Claude/Grok cross-check plus a maintainer spot sample.
+3. **`unnamed` ids:** book, chapter and verse of first introduction (e.g. `leper-mark-1-40`). Parallel accounts stay
+   separate ids until the parallels layer links them.
