@@ -59,7 +59,10 @@ def test_counts_equal_mentions(data):
     db = sqlite3.connect(CORE)
     want = Counter(dict(db.execute("SELECT entity_id, count(*) FROM mentions WHERE ref LIKE 'Acts.%' GROUP BY entity_id")))
     assert Counter({e["id"]: len(e["mentions"]) for e in data["entries"]}) == want
-    assert len(data["edges"]) == db.execute("SELECT count(*) FROM edges").fetchone()[0]
+    # every edge touching an entity named in Acts (Ruth's family edges, say, are in only when one end is named in Acts)
+    touching = db.execute("SELECT count(*) FROM edges WHERE subject IN (SELECT entity_id FROM mentions WHERE ref LIKE 'Acts.%') "
+                          "OR object IN (SELECT entity_id FROM mentions WHERE ref LIKE 'Acts.%')").fetchone()[0]
+    assert len(data["edges"]) == touching
     assert len(data["edgeTypes"]) == db.execute("SELECT count(*) FROM edge_types").fetchone()[0]
 
 
