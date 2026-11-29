@@ -105,8 +105,9 @@ def parse_tipnr(src):
     return out
 
 
-def form_candidates(forms, extra):
-    """Every English spelling a TIPNR record lists (ESV, KJV or NIV), plus curated KJV forms."""
+def form_candidates(forms, extra, drop=()):
+    """Every English spelling a TIPNR record lists (ESV, KJV or NIV), plus curated KJV forms, minus curated drops
+    (curation/form_drops.csv: a listed spelling that is wrong as a KJV name for this entity)."""
     c = set(extra)
     for f in forms:
         for part in f.split(";"):
@@ -119,6 +120,7 @@ def form_candidates(forms, extra):
                 p = p.strip()
                 if p and p[0].isupper():
                     c.add(p)
+    c -= set(drop)
     return sorted(c, key=lambda s: (-len(s), s))
 
 
@@ -200,6 +202,13 @@ def build_core(src, out):
     for r in read_csv(ROOT / "curation/kjv_forms.csv"):
         extra_forms[r["id"]].append(r["form"])
     corrections = read_csv(ROOT / "curation/mention_corrections.csv")
+    form_drops = read_csv(ROOT / "curation/form_drops.csv")
+    drops = defaultdict(list)
+    for r in form_drops:
+        drops[r["id"]].append(r["form"])
+
+    def cands_of(e):
+        return form_candidates(e["forms"], extra_forms.get(e["id"], []), drops.get(e["id"], ()))
     corr = {(r["id"], r["ref"]): r for r in corrections}
     gentilics = read_csv(ROOT / "curation/gentilics.csv")
     gent_forms = sorted({g["form"] for g in gentilics}, key=lambda f: (-len(f), f))
@@ -263,7 +272,7 @@ def build_core(src, out):
     mentions = {}  # (entity_id, ref, occurrence) -> (surface, basis, source)
     unmatched = []
     for e in sorted(tip, key=lambda e: e["id"]):
-        cands = form_candidates(e["forms"], extra_forms.get(e["id"], []))
+        cands = cands_of(e)
         e["cands"] = cands
         if e.get("curated_refs") == ["scan"]:
             refs = sorted({(c_, v_, "") for ref_, c_, v_, text_ in kjv
@@ -287,7 +296,7 @@ def build_core(src, out):
             if cr and cr["action"] == "retarget":
                 t_ = by_id[cr["value"]]
                 hits = [(p_, s_, t_["id"]) for p_, s_ in find_all(
-                    form_candidates(t_["forms"], extra_forms.get(t_["id"], [])), text, True)]
+                    cands_of(t_), text, True)]
             elif cr and cr["action"] == "surface":
                 m = re.search(r"(?<![A-Za-z])" + re.escape(cr["value"]) + r"(?![a-z])", text)
                 hits = [(m.start() if m else -1, cr["value"], e["id"])]
@@ -318,7 +327,7 @@ def build_core(src, out):
     for r in corrections:
         if r["action"] == "add":
             e = by_id[r["id"]]
-            for p_, s_ in find_all(form_candidates(e["forms"], extra_forms.get(e["id"], [])), vtext[r["ref"]], False):
+            for p_, s_ in find_all(cands_of(e), vtext[r["ref"]], False):
                 mentions[(e["id"], r["ref"], p_)] = (s_, "name-in-verse", "correction")
 
     # gentilic groups: scan every verse, since TIPNR does not tag all of them
@@ -414,6 +423,8 @@ def build_core(src, out):
         db.execute("INSERT INTO mentions VALUES(?,?,?,?,?,?)", (eid, ref, occ, surface, basis, source))
     for r in corrections:
         db.execute("INSERT INTO corrections VALUES(?,?,?,?,?)", (r["id"], r["ref"], r["action"], r["value"], r["note"]))
+    for r in form_drops:  # a TIPNR spelling we do not use, for every verse: noted as TIPNR's licence asks
+        db.execute("INSERT INTO corrections VALUES(?,?,?,?,?)", (r["id"], "*", "drop-form", r["form"], r["note"]))
 
     # --- curated relations and itinerary, each checked against its verse and TIPNR's mentions
     ent_ids = {e["id"] for e in tip if e["id"] in mentioned}

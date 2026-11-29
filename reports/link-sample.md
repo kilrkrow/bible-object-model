@@ -8,9 +8,9 @@ Drawn by `tests/link_sample.py` with seed 20261124: 8 name mentions, 6 travel st
 | 2 | mention | 'Abraham' in Acts.7.32 is Abraham (abraham) | Acts.7.32 | correct | The patriarch Abraham, in 'the God of Abraham, Isaac and Jacob'. |
 | 3 | mention | 'Asia' in Acts.27.2 is Asia (asia) | Acts.27.2 | correct | The Roman province of Asia (western Turkey), whose coast the ship meant to follow. |
 | 4 | mention | 'Ephesian' in Acts.21.29 is Ephesians (ephesians) | Acts.21.29 | correct | Trophimus 'an Ephesian': a man of Ephesus, so the Ephesians group, linked to Ephesus. |
-| 5 | mention | 'Samaria' in Acts.8.1 is Samaria (samaria) | Acts.8.1 | correct | Samaria the region, where the church scattered. |
-| 6 | mention | 'Paul' in Acts.16.17 is Paul (Saul) (paul) | Acts.16.17 | correct | Paul, followed by the slave girl at Philippi. |
-| 7 | mention | 'Paul' in Acts.21.39 is Paul (Saul) (paul) | Acts.21.39 | correct | Paul, speaking to the captain in Jerusalem. |
+| 5 | mention | 'Sergius Paulus' in Acts.13.7 is Sergius Paulus (sergius-paulus) | Acts.13.7 | correct | Sergius Paulus, the deputy (proconsul) of Cyprus who sent for Barnabas and Saul. |
+| 6 | mention | 'Paul' in Acts.18.1 is Paul (Saul) (paul) | Acts.18.1 | correct | Paul, leaving Athens for Corinth. |
+| 7 | mention | 'Paul' in Acts.23.20 is Paul (Saul) (paul) | Acts.23.20 | correct | Paul, whom the Jews ask the captain to bring down to the council. |
 | 8 | mention | 'Galilee' in Acts.9.31 is Galilee (galilee) | Acts.9.31 | correct | Galilee the region. Before the fix this word was also wrongly given to Judaea; it is now one place. |
 | 9 | itinerary | Paul (Saul) stop 57: Caesarea  ("came unto Caesarea") | Acts.21.8 | correct | Caesarea Maritima, where Philip the evangelist lived: the right Caesarea, not Caesarea Philippi. |
 | 10 | itinerary | Paul (Saul) stop 55: Tyre  ("landed at Tyre") | Acts.21.3 | correct | Tyre, where the ship unloaded on the way to Jerusalem. |
@@ -27,6 +27,8 @@ Drawn by `tests/link_sample.py` with seed 20261124: 8 name mentions, 6 travel st
 
 Result: 20 of 20 correct.
 
+Redrawn after `curation/form_drops.csv` removed 19 wrong 'God' mentions from Jacob (1,361 to 1,342 mentions): the same seed now picks three different name mentions (rows 5 to 7), each read against its verse. The travel and family rows are unchanged.
+
 An earlier draw (before the one-name-one-person fix) was also 20 of 20, but the gate 4 tests then found that TIPNR lists several people with the same name at some verses (three Jameses and two Simons in Acts 1:13 and 10:32, Claudius at verses where 'Caesar' is the reigning emperor). Those are now settled one occurrence at a time in `curation/occurrence_choices.csv`, and the build refuses to run if any name is claimed twice.
 
 ## Verse texts
@@ -35,9 +37,9 @@ An earlier draw (before the one-name-one-person fix) was also 20 of 20, but the 
 - **Acts.7.32** Saying, I am the God of thy fathers, the God of Abraham, and the God of Isaac, and the God of Jacob. Then Moses trembled, and durst not behold.
 - **Acts.27.2** And entering into a ship of Adramyttium, we launched, meaning to sail by the coasts of Asia; one Aristarchus, a Macedonian of Thessalonica, being with us.
 - **Acts.21.29** (For they had seen before with him in the city Trophimus an Ephesian, whom they supposed that Paul had brought into the temple.)
-- **Acts.8.1** And Saul was consenting unto his death. And at that time there was a great persecution against the church which was at Jerusalem; and they were all scattered abroad throughout the regions of Judaea and Samaria, except the apostles.
-- **Acts.16.17** The same followed Paul and us, and cried, saying, These men are the servants of the most high God, which shew unto us the way of salvation.
-- **Acts.21.39** But Paul said, I am a man which am a Jew of Tarsus, a city in Cilicia, a citizen of no mean city: and, I beseech thee, suffer me to speak unto the people.
+- **Acts.13.7** Which was with the deputy of the country, Sergius Paulus, a prudent man; who called for Barnabas and Saul, and desired to hear the word of God.
+- **Acts.18.1** After these things Paul departed from Athens, and came to Corinth;
+- **Acts.23.20** And he said, The Jews have agreed to desire thee that thou wouldest bring down Paul to morrow into the council, as though they would enquire somewhat of him more perfectly.
 - **Acts.9.31** Then had the churches rest throughout all Judaea and Galilee and Samaria, and were edified; and walking in the fear of the Lord, and in the comfort of the Holy Ghost, were multiplied.
 - **Acts.21.8** And the next day we that were of Paul’s company departed, and came unto Caesarea: and we entered into the house of Philip the evangelist, which was one of the seven; and abode with him.
 - **Acts.21.3** Now when we had discovered Cyprus, we left it on the left hand, and sailed into Syria, and landed at Tyre: for there the ship was to unlade her burden.

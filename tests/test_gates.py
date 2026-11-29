@@ -125,6 +125,16 @@ def test_gate4_no_two_ids_share_a_verse_occurrence(db):
     assert not dup, dup[:10]
 
 
+def test_gate4_divine_titles_are_not_people_or_places(db):
+    # TIPNR's Israel record lists 'God' as an ESV/NIV rendering; curation/form_drops.csv keeps it off Jacob
+    bad = db.execute("""SELECT m.entity_id, m.ref, m.surface FROM mentions m JOIN entities e ON e.id=m.entity_id
+                        WHERE e.kind IN ('person','place') AND m.surface IN ('God','LORD','Godhead')""").fetchall()
+    assert not bad, bad[:10]
+    assert {s for (s,) in db.execute("SELECT DISTINCT surface FROM mentions WHERE entity_id='jacob'")} == {"Jacob"}
+    assert db.execute("SELECT count(*) FROM corrections WHERE entity_id='jacob' AND action='drop-form' "
+                      "AND value='God'").fetchone()[0] == 1
+
+
 # ----------------------------------------------------------------- gate 5: links
 def test_gate5_every_link_cites_a_verse(db):
     verses = {r[0] for r in db.execute("SELECT ref FROM verses")}

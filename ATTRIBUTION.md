@@ -25,6 +25,8 @@ Required credit lines:
 
 TIPNR's licence asks that changes be noted. Every change we make to TIPNR's verse links is a row in
 `curation/mention_corrections.csv` with a reason, and is copied into the `corrections` table of the data file.
+A spelling TIPNR lists that we do not use as a KJV name for that entity (for example 'God', an ESV/NIV rendering in
+the Israel record) is a row in `curation/form_drops.csv`, copied into `corrections` as action `drop-form`.
 
 Two layers are made by this project's own code from those sources, and are machine drafts, not checked data:
 the KJV-to-Greek word alignment (`alignments`, method `model1` or `model1+gloss`) and the speakers with basis
