@@ -181,6 +181,8 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top
 .verse a.nm.focus{background:var(--focus);border-bottom:2px solid var(--link);border-radius:3px;padding:0 1px}
 .verse mark.hl{background:var(--mark);color:inherit;border-radius:3px}
 .verse mark.rt{background:none;color:var(--accent);font-weight:650;border-bottom:2px solid var(--accent)}
+.sub{margin:-2px 0 10px;font-size:18px;color:var(--muted)}.sub a{color:inherit}.sub a:hover .gk{color:var(--link)}
+.sub .gk{color:var(--ink)}.sub .s{font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
 .gk{font-family:"Gentium Plus","SBL Greek","Times New Roman",serif;font-size:1.08em}
 .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.nav .sp{flex:1}
 .rel{border-top:1px solid var(--line);padding:7px 0}.rel q{display:block;color:var(--muted);font-size:14px}
@@ -305,12 +307,13 @@ function entityCard(id, ref) {
                         : `<span class="small">Not in the graph yet: no relationships recorded.</span>`;
   const first = ap.length && !ref ? `<a class="btn" href="${verseLink(ap[0][0], id)}">First appearance: ${pretty(ap[0][0])} →</a>` : '';
   const rel = relRows(id, id);
-  const roots = (E.roots || []).map(([s, n]) => { const L = lex(s);
-    return `<a class="chip" href="#root/${s}" title="${esc(L ? L.gloss : '')}"><span class="gk">${esc(L ? L.lemma : s)}</span> ${esc(L ? L.translit : '')} · ${s}<sup>×${n}</sup></a>`; }).join('');
-  const rootsHtml = (roots || E.strong) ? `<h2>Name in the original</h2>`
-    + (roots ? `<div class="chips">${roots}</div><p class="small">The Greek word the KJV name translates, by Strong's number (×n of the ${total} mention${total === 1 ? '' : 's'}). From the machine-drafted KJV-to-Greek word alignment, names only; titles such as God, Lord or Christ are left out.</p>` : '')
+  // the Greek name, as a subheading under the English one: each root links to its page
+  const sub = (E.roots || []).map(([s, n]) => { const L = lex(s);
+    return `<a href="#root/${s}" title="${esc(L ? L.gloss : '')}: ${n} of ${total} mention${total === 1 ? '' : 's'}"><span class="gk">${esc(L ? L.lemma : s)}</span> <i>${esc(L ? L.translit : '')}</i><span class="s">${s}</span></a>`; }).join(' · ');
+  const rootsHtml = (sub || E.strong) ? `<h2>Name in the original</h2>`
+    + (sub ? `<p class="small">Under the name: the Greek word the KJV name translates, by Strong's number. It comes from the machine-drafted KJV-to-Greek word alignment, names only; titles such as God, Lord or Christ are left out. ${(E.roots || []).map(([s, n]) => `${s} ×${n}`).join(', ')} of ${total} mention${total === 1 ? '' : 's'}.</p>` : '')
     + (E.strong ? `<p class="small">TIPNR identifies this ${esc(E.kind)} by Strong's <b>${esc(E.strong)}</b>${E.tipnr ? ` (<code>${esc(E.tipnr)}</code>)` : ''}: its number for the name across the whole Bible.</p>` : '') : '';
-  return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3><p>${esc(E.brief)}</p>`
+  return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}<p>${esc(E.brief)}</p>`
     + `<p class="small">${total ? counts[0].toUpperCase() + counts.slice(1) + '.' : 'Not named in any indexed book (it is a node of the relationship graph).'}</p>`
     + `<div class="nav">${first}${graph}</div>`
     + (ap.length ? `<h2>Verses</h2><div class="chips">${ap.map(([r, n]) => `<a class="chip${r === ref ? ' on' : ''}" href="${verseLink(r, id)}">${bookOf(r) === book ? r.split('.').slice(1).join(':') : pretty(r)}${n > 1 ? `<sup>×${n}</sup>` : ''}</a>`).join('')}</div>` : '')
