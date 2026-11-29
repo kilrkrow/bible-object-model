@@ -1,6 +1,6 @@
 # Plan: relationships for the whole Bible, Gospels first
 
-**Status:** plan, not started. **Written:** 2026-11-29.
+**Status:** plan, not started; open questions decided 2026-11-29. **Written:** 2026-11-29.
 
 ## Why
 
@@ -60,9 +60,8 @@ This follows what speakers already do (curated spans plus drafted spans, with th
 - Parallel accounts (the same healing in Matthew, Mark and Luke) each get their own edge with their own verse. Linking
   parallels is a separate, later layer.
 - Groups count as ends ("the disciples", "the Pharisees") only where the group is an entity.
-- Unnamed people ("a leper", "Peter's wife's mother") need an entity first. The Gospels have many, so step 1 of each
-  book adds an `unnamed` entity kind with an id from the first verse that introduces them, for example
-  `leper-mark-1-40`.
+- Unnamed people ("a leper", "Peter's wife's mother") need an entity first. The Gospels have many, so slice 1 adds an
+  `unnamed` entity kind. See Decisions for the id scheme and for how parallel accounts are linked.
 
 ## New edge types the Gospels need
 
@@ -109,7 +108,7 @@ relationship itself.
 | # | Slice | Done when |
 |---|---|---|
 | 0 | `category` column in `edge_types.csv`; the viewer reads groups from data | the viewer's groups match today's; a test fails if a type has no category |
-| 1 | `unnamed` entity kind; basis values `pattern`, `drafted`, `drafted+pronoun`; a `curation/drafts/` loader with the same checks as `edges.csv` | a draft row with a wrong quote or a missing mention fails the build; drafted edges are queryable and filterable |
+| 1 | `unnamed` entity kind and `curation/parallels.csv` (`same_as`); basis values `pattern`, `drafted`, `drafted+pronoun`; a `curation/drafts/` loader with the same checks as `edges.csv` | a draft row with a wrong quote or a missing mention fails the build; drafted edges are queryable and filterable |
 | 2 | Index the names of Mark (as Ruth did in #11) | every name token in Mark has an id; same-name people separated by hand |
 | 3 | The Gospel edge types above (the subset Mark needs) | each has its inverse, kinds, category and description |
 | 4 | Mark relationships: model draft plus review | Mark gold set passes (below); a random 40 drafted edges checked by hand, at least 38 right; the report is in `reports/` |
@@ -148,7 +147,8 @@ The list is written into a test before the pass runs, so the pass is measured ag
 
 ## Non-goals
 
-- Linking parallel passages, dating events, and sequence-of-events (a later layer; the reader already reserves a tile).
+- Linking parallel passages beyond `same_as` for unnamed people, dating events, and sequence-of-events (a later
+  layer; the reader already reserves a tile).
 - Any edge from Theographic or other share-alike data in core.
 - Copying any commercial study Bible's categories, colours or tagged data.
 
@@ -167,9 +167,23 @@ Rule: **the model that drafts edges never grades them.**
 
 Order: merge this plan, then slices 0 and 1 (Claude) alongside the gold set (Grok), then slice 2, then slice 4.
 
-## Open questions (current leanings; the maintainer decides)
+## Decisions (2026-11-29)
 
-1. **Drafted edges in the public graph:** ship them marked (dashed) but hidden by default until curated.
-2. **Review:** the Claude/Grok cross-check plus a maintainer spot sample.
-3. **`unnamed` ids:** book, chapter and verse of first introduction (e.g. `leper-mark-1-40`). Parallel accounts stay
-   separate ids until the parallels layer links them.
+1. **Drafted edges in the public graph:** they ship drawn dashed and hidden by default until curated.
+2. **Review:** a second frontier model cross-checks, as in "Who does what", plus a maintainer spot sample.
+3. **Unnamed people:**
+   - **One id per account, never renamed.** The id is a short description plus the verse that introduces the person
+     in that account: `leper-mark-1-40`, `leper-matt-8-2`, `leper-luke-5-12`. Ids stay stable when accounts are
+     linked later.
+   - **Mentions work without a Strong's number.** A mention is a character span, so the noun phrase ("a leper") and
+     the pronouns that follow ("him", basis `drafted+pronoun`) link to the id as names do. The Greek layer can still
+     align "leper" to its lemma, but the link doesn't depend on it.
+   - **Parallels are linked by a `same_as` edge, not by merging ids.** `curation/parallels.csv` gives the two ids, a
+     ref and quote from each account, and a reason. The reader and graph show a linked group as one person, labelled
+     "The leper (Mark 1:40; Matt 8:2; Luke 5:12)", and you can expand it to each account.
+   - **Why not one shared id:** the accounts don't always agree on who or how many. Mark has one demoniac at Gadara
+     and Matthew has two. Mark has one blind man at Jericho (Bartimaeus) and Matthew has two. There are several
+     anointing women. A shared id would force a harmonisation the text doesn't state. A `same_as` edge records it as
+     a claim, and where the accounts differ in number it is simply left out.
+   - **Label:** a lowercase description from the text, never an invented name ("the leper", "Peter's wife's
+     mother", "the woman with an issue of blood").
