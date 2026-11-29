@@ -42,7 +42,7 @@ that packaging. We ship the verse text, not the JSON files; the notice is in `so
 This layer is a **separate file** on purpose. CC BY-SA 4.0 is share-alike: anything published that adapts it
 must also be CC BY-SA 4.0. The core file does not depend on it and builds without it
 (`python build/build.py --no-theographic`). The query layer loads it only if it is present. Whether to ship it,
-and under which licence the combined work goes out, is still Guy's decision.
+and under which licence the combined work goes out, is still the maintainer's decision.
 
 Credit line: "Chronology views from Theographic Bible Metadata by Robert Rouse, CC BY-SA 4.0."
 
@@ -64,4 +64,4 @@ Apache-2.0 or MIT, copyright Almende B.V. and the visjs contributors. The copy u
 
 ## This project's own code
 
-The scripts in `build/`, `bibleobj/`, `mcp_server/` and `tests/` have no licence chosen yet. That is Guy's call.
+The scripts in `build/`, `bibleobj/`, `mcp_server/` and `tests/` are licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE). Official compiled releases may be used under the freeware notice in LICENSE-BINARIES.md. This covers the code only; the Bible text and data keep their own source terms, as set out in this file.
