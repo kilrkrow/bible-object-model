@@ -288,7 +288,7 @@ def draft_utterances(vtext, refs, idx, taken):
 # ---------------------------------------------------------------------------- build
 SCHEMA = """
 CREATE TABLE edge_types(type TEXT PRIMARY KEY, inverse TEXT, accessor TEXT, inverse_accessor TEXT,
-  subject_kinds TEXT, object_kinds TEXT, description TEXT);
+  subject_kinds TEXT, object_kinds TEXT, description TEXT, category TEXT NOT NULL, pos INT NOT NULL);
 CREATE TABLE edges(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, type TEXT NOT NULL, object TEXT NOT NULL,
   ref TEXT NOT NULL, start INT NOT NULL, "end" INT NOT NULL, quote TEXT NOT NULL, seq INT, attrs TEXT,
   basis TEXT NOT NULL, source TEXT NOT NULL, note TEXT);
@@ -341,11 +341,17 @@ def build(db, src, root, read_csv):
                            (r["id"], prop, "not-stated", 1, None, "The KJV text gives no year for this."))
 
     # --- edge types: an open list, extended by adding a row to curation/edge_types.csv
-    types = {r["type"]: r for r in read_csv(root / "curation/edge_types.csv")}
+    # Each type has a category (Family, Speaking, ...) that groups it for viewers; it never replaces the type.
+    # pos keeps the file's row order, so viewers list categories and types in the order the file gives them.
+    type_rows = read_csv(root / "curation/edge_types.csv")
+    types = {r["type"]: r for r in type_rows}
+    pos = {r["type"]: i for i, r in enumerate(type_rows)}
     for t, r in sorted(types.items()):
-        db.execute("INSERT INTO edge_types VALUES(?,?,?,?,?,?,?)",
+        if not (r.get("category") or "").strip():
+            problems.append(f"edge type {t!r} has no category in curation/edge_types.csv")
+        db.execute("INSERT INTO edge_types VALUES(?,?,?,?,?,?,?,?,?)",
                    (t, r["inverse"], r["accessor"], r["inverse_accessor"], r["subject_kinds"], r["object_kinds"],
-                    r["description"]))
+                    r["description"], (r.get("category") or "").strip(), pos[t]))
 
     edges = []
 

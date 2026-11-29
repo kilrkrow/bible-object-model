@@ -36,7 +36,7 @@ def test_shape(data):
         assert set(e) == {"id", "kind", "label", "brief", "mentions"}
         assert all(set(m) == {"ref", "pos", "len", "surface"} for m in e["mentions"])
     assert all(set(x) == {"id", "subject", "type", "object", "ref", "start", "end", "quote", "basis"} for x in data["edges"])
-    assert all(set(t) == {"type", "inverse", "accessor", "inverse_accessor", "description"} for t in data["edgeTypes"])
+    assert all(set(t) == {"type", "inverse", "accessor", "inverse_accessor", "category", "description"} for t in data["edgeTypes"])
 
 
 def test_attribution_lines_come_from_attribution_md(data):
