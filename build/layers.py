@@ -125,7 +125,11 @@ def load_lexicon(src):
             if len(col) < 7 or not re.match(r"^G\d{4}[A-Za-z]?$", col[0]):
                 continue
             base = col[0][:5]
-            if base not in lex or col[0] == base:
+            # Prefer the plain entry (G4074). Some names have only lettered sub-entries (G4074G Peter, G4074H his
+            # mother-in-law, lemma "[unnamed]"): take one whose lemma is a real word over a bracketed one.
+            # Column 0 is always the plain number; column 2 is the extended one (G4074G).
+            bracketed = col[3].startswith("[")
+            if base not in lex or (col[2] == base and not bracketed) or (lex[base]["lemma"].startswith("[") and not bracketed):
                 lex[base] = {"lemma": unicodedata.normalize("NFC", col[3]),
                              "translit": unicodedata.normalize("NFC", col[4]), "gloss": col[6]}
     return lex

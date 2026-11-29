@@ -184,3 +184,46 @@ def test_entity_strongs_come_from_tipnr(data, db):
     tip = dict(db.execute("SELECT id, ustrong FROM entities"))
     for eid, e in data["entities"].items():
         assert e["strong"] == (tip[eid] or "")
+
+
+def test_name_lemmas_are_words_not_bracketed_subentries(data):
+    # TBESG gives Peter (G4074), Barnabas (G0921) and Caiaphas (G2533) only lettered sub-entries; the one for a
+    # relative ("[mother-in-law of Peter]", lemma "[unnamed]") must not stand in for the name itself
+    for s in ("G4074", "G0921", "G2533"):
+        assert not data["lexicon"][s]["lemma"].startswith("["), (s, data["lexicon"][s])
+    assert data["lexicon"]["G4074"]["lemma"] == "Πέτρος"
+    used = {s for rs in (e.get("roots") for e in data["entities"].values()) if rs for s, _ in rs}
+    assert not [s for s in used if data["lexicon"][s]["lemma"].startswith("[")]
+
+
+def test_books_carry_their_size(data):
+    size = {b["osis"]: (b["chapters"], b["verses"]) for b in data["books"]}
+    assert size["Ruth"] == (4, 85) and size["Acts"] == (28, 1007) and size["Gen"] == (50, 1533)
+
+
+def test_every_chapter_of_an_indexed_book_is_readable(data, db):
+    # the reading view shows a whole chapter from the embedded verses, so every verse of an indexed book is there
+    for osis in data["lists"]:
+        want = {r for (r,) in db.execute("SELECT ref FROM verses WHERE book=? AND translation='KJV'", (osis,))}
+        assert want <= set(data["verses"]), osis
+
+
+PAGE_SRC = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("needle", [
+    "#read/",                   # chapter reading view
+    "Back to reading",          # drill-down returns to the verse it came from
+    "Read in context",          # a verse opens in its chapter
+    'data-t="search"', 'data-t="person"', 'data-t="place"', 'data-t="other"', 'data-t="roots"',  # the rail
+    "Search everything",
+    "Dashed tiles are held for layers not built yet.",  # the front page reserves room for later layers
+    "?t=",                      # a front-page tile is linkable
+])
+def test_reader_gui_has_its_parts(needle):
+    assert needle in PAGE_SRC
+
+
+def test_names_in_reading_view_drill_down_by_id():
+    # each name in the chapter text links to the verse with that entity focused, never to a name string
+    assert "verseLink(ref, m[0], hlq)" in PAGE_SRC and "verseHtml(r, null, null, [])" in PAGE_SRC
