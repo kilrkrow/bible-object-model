@@ -5,6 +5,9 @@
 The page is self-contained (vis-network is inlined from build/vendor, MIT or Apache-2.0), so it opens from disk
 with no internet. Each relationship type has its own colour and a checkbox to show or hide it; clicking a node
 or an edge lists the verses behind it.
+
+Links to and from the book companion (dist/reader/index.html) use hash routes: this page opens centred on a node
+for `#node/<id>`, and offers "Open in reader" for a node (`#entity/<id>`) and a line (`#verse/<ref>?hl=<start>-<end>`).
 """
 import colorsys, html, json, pathlib, sys
 
@@ -43,6 +46,7 @@ def main(out=ROOT / "dist/graph"):
     for e in edges:
         links.append({"id": e["id"], "from": e["subject"], "to": e["object"], "type": e["type"], "ref": e["ref"],
                       "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
+                      "start": e["start"], "end": e["end"],
                       "color": tcol[e["type"]]})
     listed = {t for _, ts in GROUPS for t in ts}
     groups = [(g, [t for t in ts if t in tcol]) for g, ts in GROUPS] + [("Other", [t for t in names if t not in listed])]
@@ -78,6 +82,7 @@ button{font:inherit;padding:4px 9px;border:1px solid var(--line);border-radius:6
 #net{height:100%;min-height:300px}
 .ev{border-top:1px solid var(--line);padding:8px 0}.ev b{color:var(--accent)}.ev q{display:block;color:var(--muted);margin-top:2px}
 details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}summary .sw{width:22px;height:4px;border-radius:2px;flex:none}summary .n{margin-left:auto;color:var(--muted);font-weight:400}
+a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;margin:4px 0}a.btn:hover{border-color:var(--muted)}
 .legend span{display:inline-block;margin-right:10px;color:var(--muted);font-size:12px}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0;border-bottom:1px solid var(--line)}}
 </style></head><body>
@@ -92,6 +97,7 @@ details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;di
   <div id="filters"></div>
   <h2>Shapes</h2>
   <div class="legend"><span>● person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
+  <p class="small"><a href="../reader/index.html">Book companion (reader)</a></p>
   <p class="small" id="hash"></p>
 </aside>
 <div id="net"></div>
@@ -143,9 +149,11 @@ document.getElementById('hash').textContent = 'Data ' + D.hash.slice(0, 12);
 const byId = Object.fromEntries(D.edges.map(e => [e.id, e])), nodeById = Object.fromEntries(D.nodes.map(n => [n.id, n]));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pretty = r => { const [b, c, v] = r.split('.'); return `${b} ${c}:${v}`; };
+const READER = '../reader/index.html';
+const readerVerse = e => `${READER}#verse/${e.ref}?e=${encodeURIComponent(e.from)}&hl=${e.start}-${e.end}`;
 function evHtml(e) {
   const a = nodeById[e.from].label, b = nodeById[e.to].label;
-  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}</div>`;
+  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
 }
 const det = document.getElementById('detail');
 // A node's relationships grouped by type, read from its side: "wrote to" when it is the subject,
@@ -164,6 +172,7 @@ function showNode(id) {
   const n = nodeById[id], gs = relationGroups(id);
   const total = gs.reduce((k, g) => k + g.edges.length, 0);
   det.innerHTML = `<h2>${esc(n.kind)}</h2><h1>${esc(n.title)}</h1><p class="small">${esc(n.brief)}</p>`
+    + `<a class="btn" href="${READER}#entity/${encodeURIComponent(id)}">Open in reader</a>`
     + `<p class="small">${total} relationship${total === 1 ? '' : 's'} shown${gs.length ? ', by type:' : '.'}</p>`
     + gs.map(g => `<details open><summary><span class="sw" style="background:${D.types[g.type].color}"></span> `
         + `${esc(g.name.replace(/_/g,' '))} <span class="n">${g.edges.length}</span></summary>${g.edges.map(evHtml).join('')}</details>`).join('');
@@ -178,6 +187,7 @@ function centreOn(id) {
   centred.hidden = false;
   showNode(id);
   net.selectNodes([id]);
+  history.replaceState(null, '', '#node/' + encodeURIComponent(id));
   relayout();
 }
 function showWhole() {
@@ -186,6 +196,7 @@ function showWhole() {
   refresh();
   centred.hidden = true;
   det.innerHTML = '<h2>Details</h2><p class="small">Click a person, place or line.</p>';
+  history.replaceState(null, '', location.pathname + location.search);
   relayout();
 }
 document.getElementById('whole').onclick = showWhole;
@@ -198,6 +209,14 @@ document.getElementById('q').addEventListener('change', e => {
   const hit = D.nodes.find(n => n.title.toLowerCase().includes(s) || n.id.includes(s));
   if (hit) centreOn(hit.id);
 });
+// #node/<id> opens the graph centred on that node (links from the reader, reloads, bookmarks)
+function fromHash() {
+  const m = location.hash.match(/^#node\/(.+)$/), id = m && decodeURIComponent(m[1]);
+  if (id && nodeById[id]) { if (id !== center) centreOn(id); }
+  else if (id) det.innerHTML = `<h2>Details</h2><p class="small">No node with id “${esc(id)}” in the graph.</p>`;
+}
+addEventListener('hashchange', fromHash);
+fromHash();
 </script></body></html>
 """
 
