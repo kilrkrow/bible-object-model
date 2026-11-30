@@ -529,7 +529,7 @@ function rootCard(s) {
           ? `<a class="chip" href="${verseLink(r, null, null, s)}">${cv(r)}</a>`
           : `<span class="chip" style="opacity:.6">${cv(r)}</span>`).join('')}</div>`
           + (embedded ? '' : `<p class="small">Verse text for ${esc(bookName[b] || b)} is not in the reader yet.</p>`); }).join('')
-    + `<p class="small">The link from each KJV word to its Greek word is machine-drafted (IBM Model 1 with STEPBible glosses), not hand-checked.</p></div>`;
+    + `<p class="small">The link from each KJV word to its Greek word is machine-drafted (IBM Model 1 with STEPBible glosses). Claude checked a sample of 40 (39 right), not every link.</p></div>`;
 }
 
 // ---- reading: a whole chapter, every name a link that drills down
@@ -613,9 +613,10 @@ function tileBody(b, t) {
   }
   if (t === 'about') return `<h2>About this data</h2><ul class="small">`
     + `<li>Text: King James Version, public domain.</li>`
-    + `<li>Names: STEPBible TIPNR (Tyndale House, Cambridge), CC BY 4.0, tied to the KJV words by hand-checked rules. Every name in a verse is one mention at its exact position; corrections are recorded with a reason.</li>`
-    + `<li>Relationships: hand-curated for this project, each resting on a quoted verse; any not stated outright say “inferred”.</li>`
-    + `<li>Greek name roots (Acts and John): STEPBible TAGNT and TBESG. The link from each KJV word to its Greek word is machine-drafted, not hand-checked.</li>`
+    + `<li>Names: STEPBible TIPNR (Tyndale House, Cambridge), CC BY 4.0, tied to the KJV words by rules and listed corrections, checked by Claude. Every name in a verse is one mention at its exact position; corrections are recorded with a reason.</li>`
+    + `<li>Relationships: curated for this project by Claude, each resting on a quoted verse; any not stated outright say “inferred”.</li>`
+    + `<li>Greek name roots (Acts and John): STEPBible TAGNT and TBESG. The link from each KJV word to its Greek word is machine-drafted; Claude checked a sample of 40 (39 right).</li>
+    + `<li>Who checked: the samples and reviews in <code>reports/</code> were checked by Claude (Claude Code), not by a person. The maintainer reviews each change before it is merged.</li>``
     + `<li>Not yet built: a Hebrew word layer, divine names as their own layer, events, dates.</li>`
     + `<li>Data ${esc(D.hash.slice(0, 12))}. Core data only (CC BY 4.0).</li></ul>`;
   return '';
@@ -679,7 +680,7 @@ function render() {
 }
 const credit = document.createElement('footer');
 credit.className = 'small';
-credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Hand-curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
+credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', () => { render(); document.getElementById('main').appendChild(credit); });
 render(); document.getElementById('main').appendChild(credit);
 </script></body></html>

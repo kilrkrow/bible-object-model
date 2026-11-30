@@ -143,11 +143,11 @@ def test_entity_lookups_ignore_object_prototype():
 def test_reader_credit_line_and_attribution(data):
     page = make_reader.render(data)
     assert TIPNR_CREDIT in page
-    assert "Hand-curated relationships for this project, CC BY 4.0." in page
+    assert "Curated relationships for this project, CC BY 4.0." in page
     att = (ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
     assert "## Reader" in att
     assert TIPNR_CREDIT in att
-    assert "hand-curated relationships" in att.lower()
+    assert "curated relationships" in att.lower()
 
 
 # ------------------------------------------------------------- Greek name roots

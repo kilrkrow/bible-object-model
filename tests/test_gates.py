@@ -154,7 +154,7 @@ def test_gate5_random_sample_of_20_is_reviewed():
     sample = link_sample.draw()
     assert len(sample) == 20 and all(x["auto_ok"] for x in sample)
     review = (ROOT / "reports/link-sample.md").read_text(encoding="utf-8")
-    assert review.count("| correct |") == 20, "every sampled link needs a hand verdict in reports/link-sample.md"
+    assert review.count("| correct |") == 20, "every sampled link needs a verdict in reports/link-sample.md"
     for x in sample:
         assert x["ref"] in review
 

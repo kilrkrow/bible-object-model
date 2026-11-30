@@ -1,6 +1,6 @@
-# Hand check: drafted speakers
+# Sample check: drafted speakers (checked by Claude, not a person)
 
-Jesus's words come from a red-letter KJV, and 33 speeches have hand-checked boundaries (`curation/speeches.csv`).
+Jesus's words come from a red-letter KJV, and 33 speeches have boundaries checked by Claude (`curation/speeches.csv`).
 Everything else in Acts and John that is direct speech after an intro like *Peter said unto them,* is drafted by a
 pattern pass in `build/layers.py`. It names the speaker only when the name before the speech verb is unambiguous;
 otherwise it leaves the speaker blank with a note (pronoun, unnamed, ambiguous, or left unresolved on purpose).

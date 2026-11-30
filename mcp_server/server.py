@@ -136,7 +136,7 @@ def related(entity_id: str, relation: str, minus: str | None = None) -> str:
 
 @mcp.tool()
 def speeches(speaker: str | None = None) -> str:
-    """Curated speeches, sermons, defences and prayers in Acts and John (boundaries checked by hand)."""
+    """Curated speeches, sermons, defences and prayers in Acts and John (boundaries checked by Claude)."""
     return _j(bible.speeches(speaker))
 
 

@@ -1,4 +1,4 @@
-"""Draw the hand-check samples for the machine-drafted layers (fixed seeds, so the same rows come back).
+"""Draw the check samples for the machine-drafted layers (fixed seeds, so the same rows come back).
 
     python tests/samples.py alignment   # 40 random aligned KJV words of Acts and John
     python tests/samples.py speakers    # 20 random drafted speech spans, and 20 with a named speaker
