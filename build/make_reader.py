@@ -306,7 +306,7 @@ function render() {
   const t = r.kind === 'entity' ? label(r.arg) : r.kind === 'verse' ? pretty(r.arg) : bookName[book];
   document.title = t + ' · Bible book companion';
 }
-document.getElementById('credit').innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Hand-curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
+document.getElementById('credit').innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', render);
 render();
 </script></body></html>

@@ -394,7 +394,7 @@ def build(db, src, root, read_csv):
                                 "" if ratio == 1.0 else f"span carried from a wording {ratio:.3f} similar", "kjv-redletter"]
             taken[ref].append((a2, b2))
 
-    # --- curated speeches (checked by hand: who speaks, where it starts and ends)
+    # --- curated speeches (checked by Claude, not yet by a person: who speaks, where it starts and ends)
     for r in read_csv(root / "curation/speeches.csv"):
         sid, who = r["id"], r["speaker"]
         if who not in ents:
@@ -408,7 +408,7 @@ def build(db, src, root, read_csv):
                     r["kind"], "", "NT", "", "", "", "curation"))
         ents[sid] = "speech"
         db.execute("INSERT INTO speeches VALUES(?,?,?,?,?,?,?,?)",
-                   (sid, who, r["kind"], r["title"], r["start_ref"], r["end_ref"], "checked by hand", "curation"))
+                   (sid, who, r["kind"], r["title"], r["start_ref"], r["end_ref"], "checked by Claude", "curation"))
         first_quote = None
         for n, ref in enumerate(refs):
             text = vtext[ref]
@@ -448,7 +448,7 @@ def build(db, src, root, read_csv):
         if first_quote:
             ref, q = first_quote
             q = q if len(q) <= 90 else q[:90].rsplit(" ", 1)[0]
-            add_edge(who, r["type"], sid, ref, q, "speech boundaries checked by hand", "curation")
+            add_edge(who, r["type"], sid, ref, q, "speech boundaries checked by Claude", "curation")
 
     # --- drafted speakers for the rest of the direct speech in Acts and John
     overrides = read_csv(root / "curation/speaker_names.csv")

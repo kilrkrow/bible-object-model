@@ -1,6 +1,6 @@
-# Ruth: every name, checked by hand
+# Ruth: every name, checked by Claude
 
-Ruth is the second book with names indexed (after Acts). Every mention in Ruth was read in its verse; this file records the
+Ruth is the second book with names indexed (after Acts). Every mention in Ruth was read in its verse by Claude (Claude Code), not by a person; this file records the
 verdict for each entity, and `tests/test_ruth.py` fails if an entity named in Ruth is missing here. Counts are mentions in
 Ruth. The mention count equals the number of times the name occurs in the KJV text of Ruth for every name except
 `LORD` (see "Open decisions").

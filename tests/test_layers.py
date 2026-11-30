@@ -90,7 +90,7 @@ def test_new_type_needs_no_code(b):
 
 
 # ----------------------------------------------------------------- Greek
-GOLD = [  # (ref, KJV word, which occurrence, Strong's) checked against the Greek text by hand
+GOLD = [  # (ref, KJV word, which occurrence, Strong's) checked against the Greek text by Claude
     ("John.21.15", "lovest", 0, "G0025"), ("John.21.15", "love", 0, "G5368"),
     ("John.21.16", "lovest", 0, "G0025"), ("John.21.16", "love", 0, "G5368"),
     ("John.21.17", "lovest", 0, "G5368"), ("John.21.17", "Lovest", 0, "G5368"), ("John.21.17", "love", 0, "G5368"),

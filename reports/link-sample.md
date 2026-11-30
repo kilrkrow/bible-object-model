@@ -1,4 +1,6 @@
-# Gate 5: random sample of 20 links, checked by hand
+# Gate 5: random sample of 20 links, checked by Claude
+
+Who checked: Claude (Claude Code), not a person. The maintainer's spot check is separate and not recorded here.
 
 Drawn by `tests/link_sample.py` with seed 20261124: 8 name mentions, 6 travel stops, 6 family links. Each was read against its verse. The test fails if the sample changes and this file is not redone.
 
@@ -27,7 +29,7 @@ Drawn by `tests/link_sample.py` with seed 20261124: 8 name mentions, 6 travel st
 
 Result: 20 of 20 correct.
 
-This is the third draw. The sample is drawn from the mentions and links, so it changes whenever they change. It was redrawn after `curation/form_drops.csv` removed 19 wrong 'God' mentions from Jacob, and again when Ruth was indexed (Ruth's links join the pool, so the same seed picks a new set). Every row was read again. None of the eight mention rows fell in Ruth this time, so every name in Ruth is also checked by hand, entity by entity, in `reports/ruth-review.md`.
+This is the third draw. The sample is drawn from the mentions and links, so it changes whenever they change. It was redrawn after `curation/form_drops.csv` removed 19 wrong 'God' mentions from Jacob, and again when Ruth was indexed (Ruth's links join the pool, so the same seed picks a new set). Every row was read again. None of the eight mention rows fell in Ruth this time, so every name in Ruth is also checked by Claude, entity by entity, in `reports/ruth-review.md`.
 
 An earlier draw (before the one-name-one-person fix) was also 20 of 20, but the gate 4 tests then found that TIPNR lists several people with the same name at some verses (three Jameses and two Simons in Acts 1:13 and 10:32, Claudius at verses where 'Caesar' is the reigning emperor). Those are now settled one occurrence at a time in `curation/occurrence_choices.csv`, and the build refuses to run if any name is claimed twice.
 

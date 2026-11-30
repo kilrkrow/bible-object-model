@@ -68,10 +68,10 @@ Apache-2.0 or MIT, copyright Almende B.V. and the visjs contributors. The copy u
 
 `dist/reader/index.html` is a single-file, offline book companion built from the core file only
 (`dist/acts-core.sqlite`, CC BY 4.0). The share-alike Theographic layer is not opened. The page
-shows KJV verse text, names and places from STEPBible TIPNR, and the hand-curated relationships
-from `curation/` (`edges.csv`, `relations.csv`, `paul_itinerary.csv`, `edge_types.csv`).
+shows KJV verse text, names and places from STEPBible TIPNR, and the relationships
+curated for this project in `curation/` (`edges.csv`, `relations.csv`, `paul_itinerary.csv`, `edge_types.csv`).
 
-The reader credit line uses this TIPNR wording, and also credits the hand-curated relationships
+The reader credit line uses this TIPNR wording, and also credits the curated relationships
 (CC BY 4.0) and the KJV text (public domain):
 
 - "Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table."
