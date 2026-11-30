@@ -20,11 +20,12 @@ recipients of Paul's letters); Greek and speakers for Acts and John. A book is i
 | `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Full for Acts and Ruth; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
 | `dist/maps/` | Paul's route: `paul-journeys.svg` (offline), `paul-journeys.html` (zoomable, needs internet), GeoJSON. |
 | `dist/vault/` | Obsidian vault (optional view): people, places, groups, speeches, chapters of Acts. |
+| `dist/edition/ruth/` | Ruth as a laid-out edition, made by [pgDoc](https://github.com/kilrkrow/programmatic-document-creation): the KJV as plainly published (`ruth-kjv-source.docx`), this edition's template and its layout as pgDoc rules, with the names marked exactly as indexed. With `--pgdoc` also the finished `ruth-edition.docx` and a project for pgDoc's editor. See [`edition/README.md`](edition/README.md). |
 | `bibleobj/` | Python library (`from bibleobj import Bible`). |
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
-| `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader. |
+| `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader, the inputs for the Ruth edition (`make_edition.py`). |
 | `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data) and `test_ruth.py` (Ruth's names, corrections and genealogy). `python -m pytest -q tests/` |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_ruth.py` (Ruth's names, corrections and genealogy) and `test_edition.py` (the Ruth edition's source, template and name rules). `python -m pytest -q tests/` |
 | `reports/` | Gate results, samples checked by Claude (links, word alignment, speakers), every name in Ruth checked by Claude (`ruth-review.md`), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
