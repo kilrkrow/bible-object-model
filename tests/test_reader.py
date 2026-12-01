@@ -227,3 +227,16 @@ def test_reader_gui_has_its_parts(needle):
 def test_names_in_reading_view_drill_down_by_id():
     # each name in the chapter text links to the verse with that entity focused, never to a name string
     assert "verseLink(ref, m[0], hlq)" in PAGE_SRC and "verseHtml(r, null, null, [])" in PAGE_SRC
+
+
+def test_reader_script_parses():
+    """String checks above cannot see a broken script; this one parses it (needs Node, skipped without it)."""
+    import shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    page = (ROOT / "dist/reader/index.html").read_text(encoding="utf-8")
+    js = page.split("<script>")[1].split("</script>")[0]
+    r = subprocess.run([node, "-e", "new Function(require('fs').readFileSync(0, 'utf8'))"], input=js,
+                       capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr

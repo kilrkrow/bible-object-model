@@ -615,8 +615,8 @@ function tileBody(b, t) {
     + `<li>Text: King James Version, public domain.</li>`
     + `<li>Names: STEPBible TIPNR (Tyndale House, Cambridge), CC BY 4.0, tied to the KJV words by rules and listed corrections, checked by Claude. Every name in a verse is one mention at its exact position; corrections are recorded with a reason.</li>`
     + `<li>Relationships: curated for this project by Claude, each resting on a quoted verse; any not stated outright say “inferred”.</li>`
-    + `<li>Greek name roots (Acts and John): STEPBible TAGNT and TBESG. The link from each KJV word to its Greek word is machine-drafted; Claude checked a sample of 40 (39 right).</li>
-    + `<li>Who checked: the samples and reviews in <code>reports/</code> were checked by Claude (Claude Code), not by a person. The maintainer reviews each change before it is merged.</li>``
+    + `<li>Greek name roots (Acts and John): STEPBible TAGNT and TBESG. The link from each KJV word to its Greek word is machine-drafted; Claude checked a sample of 40 (39 right).</li>`
+    + `<li>Who checked: the samples and reviews in <code>reports/</code> were checked by Claude (Claude Code), not by a person. The maintainer reviews each change before it is merged.</li>`
     + `<li>Not yet built: a Hebrew word layer, divine names as their own layer, events, dates.</li>`
     + `<li>Data ${esc(D.hash.slice(0, 12))}. Core data only (CC BY 4.0).</li></ul>`;
   return '';
