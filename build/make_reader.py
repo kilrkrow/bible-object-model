@@ -203,6 +203,11 @@ ul.names .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-num
 .text{font:19px/1.8 Georgia,"Iowan Old Style","Times New Roman",serif;max-width:720px}
 .text .v{border-radius:4px;transition:background .6s}.text .v.hit{background:var(--mark)}
 .text sup{font:600 11px system-ui,sans-serif;color:var(--muted);margin:0 3px 0 5px;vertical-align:super}
+body.no-vnum .text sup{display:none}
+ul.feats{list-style:none;margin:0;padding:0}ul.feats li{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line)}
+ul.feats li.soon{opacity:.75;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:8px}
+ul.feats label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;width:100%}ul.feats input{margin-top:3px}
+ul.feats b{display:block;font-weight:600}ul.feats .small{display:block}
 .text sup a{color:inherit}
 .sub{margin:-2px 0 10px;font-size:18px;color:var(--muted)}.sub a{color:inherit}.sub a:hover .gk{color:var(--link)}
 .sub .gk{color:var(--ink)}.sub .s{font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
@@ -238,6 +243,7 @@ footer{margin-top:24px}
   <button class="rb" data-t="other" aria-label="Groups, titles and others" title="Groups, titles and others"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M17 14.5c2.8 0 5 1.5 5 4.5"/></svg><span class="c"></span></button>
   <button class="rb" data-t="roots" aria-label="Greek name roots" title="Greek name roots"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="15" fill="currentColor" stroke="none" font-family="Georgia,serif">αβ</text></svg><span class="c"></span></button>
   <span class="grow"></span>
+  <button class="rb" data-t="features" aria-label="Reader features" title="Reader features: switch things on and off while you read"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <a class="rb" href="../graph/index.html" aria-label="Relationship graph" title="Relationship graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.4l7.2 1.2M6.8 8.4l2.4 7.2M11.8 16.2l4.6-6"/></svg></a>
   <button class="rb" id="fold" aria-label="Hide the list panel" title="Hide or show the list panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 10l-2 2 2 2"/></svg></button>
 </nav>
@@ -294,10 +300,27 @@ function route() {
 
 // ---- state: the current book, which rail panel is open, how lists sort, what the search box holds
 let book = 'Acts', tab = 'person', folded = false, sortBy = 'alpha', query = '', active = null;
+
+// ---- reader features: switches that change how the text reads, kept between visits. Each is data, so the
+// lenses still to come (names of God, words for love) are entries here, not new code paths.
+const FEATURES = [
+  {id: 'verses', title: 'Verse numbers', on: true,
+   note: 'Turn off to read a chapter as continuous text. Names still link; "Read in context" still finds the verse.',
+   apply: on => document.body.classList.toggle('no-vnum', !on)},
+  {id: 'god-names', title: 'Names of God', soon: true,
+   note: 'Mark LORD, God, Almighty and the compound names with the Hebrew name behind each (YHWH, Elohim, Shaddai). Needs the Hebrew layer, not built yet.'},
+  {id: 'love-words', title: 'Words for love', soon: true,
+   note: 'Mark "love" and "charity" with the Greek word behind each (agapaō, phileō, agapē). The Greek data is built; the lens is not.'},
+];
+let feats = {};
+
 try { const st = JSON.parse(localStorage.getItem('reader-ui') || '{}');
-  if (['search', 'person', 'place', 'other', 'roots'].includes(st.tab)) tab = st.tab; folded = !!st.folded;
-  if (['alpha', 'count', 'first'].includes(st.sortBy)) sortBy = st.sortBy; } catch (err) {}
-const save = () => { try { localStorage.setItem('reader-ui', JSON.stringify({tab, folded, sortBy})); } catch (err) {} };
+  if (['search', 'person', 'place', 'other', 'roots', 'features'].includes(st.tab)) tab = st.tab; folded = !!st.folded;
+  if (['alpha', 'count', 'first'].includes(st.sortBy)) sortBy = st.sortBy;
+  if (st.feats && typeof st.feats === 'object') feats = st.feats; } catch (err) {}
+const featOn = f => Object.hasOwn(feats, f.id) ? !!feats[f.id] : !!f.on;
+const applyFeatures = () => FEATURES.forEach(f => f.apply && f.apply(featOn(f)));
+const save = () => { try { localStorage.setItem('reader-ui', JSON.stringify({tab, folded, sortBy, feats})); } catch (err) {} };
 const firstRef = id => { const m = Object.hasOwn(D.mentions, id) ? D.mentions[id] : []; const x = m.find(r => bookOf(r[0]) === book); return x ? x[0] : null; };
 
 // ---- the rail
@@ -335,6 +358,7 @@ function drawPanel() {
   if (folded) { el.innerHTML = ''; return; }
   if (tab === 'search') return drawSearch(el);
   if (tab === 'roots') return drawRoots(el);
+  if (tab === 'features') return drawFeatures(el);
   const L = D.lists[book];
   if (!L) { el.innerHTML = `<h2>${KIND_TITLE[tab]}</h2><p class="note small">Names not yet indexed for ${esc(bookName[book])}. People and places with verse positions are complete for ${INDEXED.map(b => esc(bookName[b])).join(' and ')} so far.</p>`; return; }
   const xs = L[tab], first = Object.fromEntries(xs.map(([id]) => [id, firstRef(id)]));
@@ -349,6 +373,15 @@ function drawPanel() {
   f.oninput = () => { const s = fold(f.value.trim());
     el.querySelectorAll('ul.names li').forEach(li => li.hidden = s && !fold(li.textContent).includes(s)); };
   const on = el.querySelector('a.on'); if (on) on.scrollIntoView({block: 'nearest'});
+}
+function drawFeatures(el) {
+  const item = f => f.soon
+    ? `<li class="soon"><span><b>${esc(f.title)}</b><span class="small">Coming. ${esc(f.note)}</span></span></li>`
+    : `<li><label><input type="checkbox" data-f="${f.id}"${featOn(f) ? ' checked' : ''}><span><b>${esc(f.title)}</b><span class="small">${esc(f.note)}</span></span></label></li>`;
+  el.innerHTML = `<h2>Reader features</h2><p class="small">Switch these on and off for whatever you are reading. Your choices are kept in this browser.</p>`
+    + `<ul class="feats">${FEATURES.filter(f => !f.soon).map(item).join('')}</ul>`
+    + `<h2>Lenses to come</h2><ul class="feats">${FEATURES.filter(f => f.soon).map(item).join('')}</ul>`;
+  el.querySelectorAll('[data-f]').forEach(c => c.onchange = () => { feats[c.dataset.f] = c.checked; save(); applyFeatures(); });
 }
 function drawRoots(el) {
   const rs = bookRoots();
@@ -682,7 +715,7 @@ const credit = document.createElement('footer');
 credit.className = 'small';
 credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', () => { render(); document.getElementById('main').appendChild(credit); });
-render(); document.getElementById('main').appendChild(credit);
+applyFeatures(); render(); document.getElementById('main').appendChild(credit);
 </script></body></html>
 """
 

@@ -216,6 +216,7 @@ PAGE_SRC = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
     "Back to reading",          # drill-down returns to the verse it came from
     "Read in context",          # a verse opens in its chapter
     'data-t="search"', 'data-t="person"', 'data-t="place"', 'data-t="other"', 'data-t="roots"',  # the rail
+    'data-t="features"', "Reader features", "body.no-vnum .text sup{display:none}",  # switches while reading
     "Search everything",
     "Dashed tiles are held for layers not built yet.",  # the front page reserves room for later layers
     "?t=",                      # a front-page tile is linkable
