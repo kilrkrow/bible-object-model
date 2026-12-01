@@ -90,6 +90,49 @@ def name_roots(q, embedded):
     return {"by_entity": by_entity, "occurrences": occurrences}, dict(sorted(lex.items()))
 
 
+LENSES = ROOT / "curation/lenses.csv"
+
+
+def lens_data(q, readable):
+    """Lenses from curation/lenses.csv: for each, the Greek words it follows and where each falls in the KJV text.
+
+    {lens: {"words": {strong: {lemma, translit, gloss, group, note}}, "hits": {ref: [[start, end, strong]...]}}}.
+    A hit is the KJV word the Greek word is aligned to (machine-drafted alignment), so only books with the Greek
+    layer have hits.
+    """
+    import csv
+    rows = list(csv.DictReader(LENSES.open(encoding="utf-8"))) if LENSES.exists() else []
+    lexicon = {r["strong"]: r for r in q("SELECT strong, lemma, translit, gloss FROM lexicon")}
+    out = {}
+    for r in rows:
+        lx = lexicon.get(r["strong"])
+        if lx is None:
+            continue  # not in the Greek layer's books yet
+        out.setdefault(r["lens"], {"words": {}, "hits": {}})["words"][r["strong"]] = {
+            "lemma": lx["lemma"], "translit": lx["translit"], "gloss": (lx["gloss"] or "").strip(),
+            "group": r["group"], "note": r["note"]}
+    for lens in out.values():
+        want = sorted(lens["words"])
+        hits = q(f"""SELECT t.ref, g.idx, t.start, t."end" AS e, substr(g.strong, 1, 5) AS s, a.method, a.score
+                     FROM greek_words g JOIN alignments a ON a.ref = g.ref AND a.greek_idx = g.idx
+                     JOIN tokens t ON t.ref = a.ref AND t.idx = a.token_idx
+                     WHERE substr(g.strong, 1, 5) IN ({",".join("?" * len(want))})""", *want)
+        # One Greek word can be aligned to several KJV words. Keep the ones the gloss confirms when there are any,
+        # then drop those scoring under half the best: "kindness", not "little", in "no little kindness" (Acts
+        # 28:2); "loved", not "having", in "having loved" (John 13:1).
+        per_word = defaultdict(list)
+        for h in hits:
+            if h["ref"].split(".")[0] in readable:
+                per_word[(h["ref"], h["idx"])].append(h)
+        by_ref = defaultdict(list)
+        for (ref, _), hs in per_word.items():
+            hs = [h for h in hs if h["method"] == "model1+gloss"] or hs
+            best = max(h["score"] for h in hs)
+            by_ref[ref] += [[h["start"], h["e"], h["s"]] for h in hs if h["score"] >= best / 2]
+        lens["hits"] = {r: sorted(v) for r, v in sorted(by_ref.items(), key=lambda kv: ref_order(kv[0]))}
+    return dict(sorted(out.items()))
+
+
 def reader_data(db_path=CORE):
     """Everything the reader page needs, as plain JSON-able data, in a fixed order (the build is deterministic)."""
     b = Bible.open(db_path, use_layer=False)  # core only: no share-alike data in the reader
@@ -118,14 +161,16 @@ def reader_data(db_path=CORE):
         lists["other"] = [[i, counts[i]] for i in order if entities[i]["kind"] not in LIST_KINDS]
         book_lists[bk] = lists
 
-    # Verse text: every verse of an indexed book, plus each verse a relationship rests on (some are in the letters).
+    # Readable books: the indexed ones, and the books with the Greek layer (John), whose text a lens can mark.
+    readable = set(indexed) | {r["b"] for r in q("SELECT DISTINCT substr(ref, 1, instr(ref, '.') - 1) AS b FROM greek_words")}
+    # Verse text: every verse of a readable book, plus each verse a relationship rests on (some are in the letters).
     want = {e["ref"] for e in edges}
     verses = {r["ref"]: r["text"] for r in q("SELECT ref, book, text FROM verses WHERE translation='KJV'")
-              if r["book"] in indexed or r["ref"] in want}
+              if r["book"] in readable or r["ref"] in want}
     verse_order = sorted(verses, key=ref_order)
 
     size = {r["osis"]: (r["chapters"], r["verses"]) for r in q("SELECT osis, chapters, verses FROM books WHERE translation='KJV'")}
-    books = [{"osis": o, "name": names[o], "indexed": o in book_lists,
+    books = [{"osis": o, "name": names[o], "indexed": o in book_lists, "readable": o in readable,
               "chapters": size.get(o, (0, 0))[0], "verses": size.get(o, (0, 0))[1]} for o in OSIS]
     types = {t["type"]: {"accessor": t["accessor"] or t["type"],
                          "inverse_accessor": t["inverse_accessor"] or t["inverse"] or t["type"],
@@ -140,7 +185,7 @@ def reader_data(db_path=CORE):
         entities[i]["roots"] = rs
     return {"books": books, "lists": book_lists, "entities": entities, "mentions": dict(sorted(by_entity.items())),
             "verses": {r: verses[r] for r in verse_order}, "refs": verse_order, "edges": edges, "types": types,
-            "roots": roots["occurrences"], "lexicon": root_info,
+            "roots": roots["occurrences"], "lexicon": root_info, "lenses": lens_data(q, readable),
             "hash": b.info().get("content_sha256", "")}
 
 
@@ -204,6 +249,12 @@ ul.names .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-num
 .text .v{border-radius:4px;transition:background .6s}.text .v.hit{background:var(--mark)}
 .text sup{font:600 11px system-ui,sans-serif;color:var(--muted);margin:0 3px 0 5px;vertical-align:super}
 body.no-vnum .text sup{display:none}
+.lw .lt{display:none}
+body.lens-love .lw{border-bottom:2px solid var(--accent);padding-bottom:1px}
+body.lens-love .lw.g-philos{border-bottom-style:dashed;border-bottom-color:var(--link)}
+body.lens-love .lw .lt{display:inline;font:italic 600 11px system-ui,sans-serif;color:var(--accent);margin-left:2px;vertical-align:sub}
+body.lens-love .lw.g-philos .lt{color:var(--link)}
+.lensct{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 24px}
 ul.feats{list-style:none;margin:0;padding:0}ul.feats li{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line)}
 ul.feats li.soon{opacity:.75;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:8px}
 ul.feats label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;width:100%}ul.feats input{margin-top:3px}
@@ -267,6 +318,10 @@ const verseRefs = (Array.isArray(D.refs) && D.refs.length) ? D.refs : Object.key
 const order = Object.fromEntries(verseRefs.map((r, i) => [r, i]));
 const label = id => Object.hasOwn(D.entities, id) ? D.entities[id].label : id;
 const isIndexed = b => Object.hasOwn(D.lists, b);
+const isReadable = b => D.books.some(x => x.osis === b && x.readable);
+const READABLE = D.books.filter(b => b.readable).map(b => b.osis);
+const LENS = D.lenses || {};
+const lensHits = (l, ref) => Object.hasOwn(LENS, l) && Object.hasOwn(LENS[l].hits, ref) ? LENS[l].hits[ref] : [];
 const INDEXED = D.books.filter(b => b.indexed).map(b => b.osis);  // canonical order (D.lists keys are sorted A to Z)
 // mentions by verse: ref -> [[entity, pos, surface]]
 const VM = {};
@@ -309,8 +364,9 @@ const FEATURES = [
    apply: on => document.body.classList.toggle('no-vnum', !on)},
   {id: 'god-names', title: 'Names of God', soon: true,
    note: 'Mark LORD, God, Almighty and the compound names with the Hebrew name behind each (YHWH, Elohim, Shaddai). Needs the Hebrew layer, not built yet.'},
-  {id: 'love-words', title: 'Words for love', soon: true,
-   note: 'Mark "love" and "charity" with the Greek word behind each (agapaō, phileō, agapē). The Greek data is built; the lens is not.'},
+  {id: 'love-words', title: 'Words for love', on: false, lens: 'love-words',
+   note: 'Mark each English word that stands for a Greek love word, with the Greek word after it. Solid line: the agapē family (agapaō, agapē, agapētos). Dashed: the philos family (phileō, philos). Read John 21:15-17. New Testament only, where the Greek layer is built (John and Acts). The word-to-word links are machine-drafted; Claude checked a sample of 40 (39 right).',
+   apply: on => document.body.classList.toggle('lens-love', on)},
 ];
 let feats = {};
 
@@ -374,10 +430,19 @@ function drawPanel() {
     el.querySelectorAll('ul.names li').forEach(li => li.hidden = s && !fold(li.textContent).includes(s)); };
   const on = el.querySelector('a.on'); if (on) on.scrollIntoView({block: 'nearest'});
 }
+function lensCounts(l) {
+  // how often each word of the lens stands in the current book's text
+  if (!Object.hasOwn(LENS, l)) return '';
+  const n = {};
+  for (const [ref, hs] of Object.entries(LENS[l].hits)) if (bookOf(ref) === book) for (const h of hs) n[h[2]] = (n[h[2]] || 0) + 1;
+  const ws = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  return ws.length ? `<span class="lensct">${ws.map(([st, c]) => `<span class="chip" title="${esc(LENS[l].words[st].gloss)}">${esc(LENS[l].words[st].translit)}<sup>×${c}</sup></span>`).join('')}</span>`
+    : `<span class="small">None in ${esc(bookName[book])}.</span>`;
+}
 function drawFeatures(el) {
   const item = f => f.soon
     ? `<li class="soon"><span><b>${esc(f.title)}</b><span class="small">Coming. ${esc(f.note)}</span></span></li>`
-    : `<li><label><input type="checkbox" data-f="${f.id}"${featOn(f) ? ' checked' : ''}><span><b>${esc(f.title)}</b><span class="small">${esc(f.note)}</span></span></label></li>`;
+    : `<li><label><input type="checkbox" data-f="${f.id}"${featOn(f) ? ' checked' : ''}><span><b>${esc(f.title)}</b><span class="small">${esc(f.note)}</span>${f.lens ? lensCounts(f.lens) : ''}</span></label></li>`;
   el.innerHTML = `<h2>Reader features</h2><p class="small">Switch these on and off for whatever you are reading. Your choices are kept in this browser.</p>`
     + `<ul class="feats">${FEATURES.filter(f => !f.soon).map(item).join('')}</ul>`
     + `<h2>Lenses to come</h2><ul class="feats">${FEATURES.filter(f => f.soon).map(item).join('')}</ul>`;
@@ -450,6 +515,8 @@ function verseHtml(ref, focus, hl, rs) {
   const cuts = new Set([0, text.length]);
   for (const [, p, s] of ms) { cuts.add(p); cuts.add(p + s.length); }
   for (const [a, b] of rs) { cuts.add(a); cuts.add(b); }
+  const lw = lensHits('love-words', ref);
+  for (const [a, b] of lw) { cuts.add(a); cuts.add(b); }
   if (hl) { cuts.add(Math.max(0, hl[0])); cuts.add(Math.min(text.length, hl[1])); }
   const cs = [...cuts].sort((a, b) => a - b); let out = '';
   const hlq = hl ? hl.join('-') : null;
@@ -458,6 +525,9 @@ function verseHtml(ref, focus, hl, rs) {
     const m = ms.find(([, p, t]) => p <= a && a < p + t.length);
     if (m) s = `<a class="nm${m[0] === focus ? ' focus' : ''}" href="${verseLink(ref, m[0], hlq)}" title="${esc(label(m[0]))}">${s}</a>`;
     if (rs.some(([x, y]) => x <= a && a < y)) s = `<mark class="rt">${s}</mark>`;
+    const w = lw.find(([x, y]) => x <= a && a < y);
+    if (w) { const g = LENS['love-words'].words[w[2]];
+      s = `<span class="lw g-${esc(g.group)}" title="${esc(g.lemma)} ${esc(g.translit)} (${w[2]}): ${esc(g.gloss)}">${s}${b === w[1] ? `<span class="lt">${esc(g.translit)}</span>` : ''}</span>`; }
     if (hl && a >= hl[0] && a < hl[1]) s = `<mark class="hl">${s}</mark>`;
     out += s;
   }
@@ -534,7 +604,7 @@ function verseCard(ref, e, hl, s) {
   }
   const names = (VM[ref] || []).filter((m, k, a) => a.findIndex(x => x[0] === m[0]) === k);
   const rels = D.edges.filter(x => x.ref === ref);
-  const ctx = isIndexed(bookOf(ref)) ? ` <a class="small" href="${readLink(ref)}" style="margin-left:8px">Read in context</a>` : '';
+  const ctx = isReadable(bookOf(ref)) ? ` <a class="small" href="${readLink(ref)}" style="margin-left:8px">Read in context</a>` : '';
   return `<div class="card"><div class="kind">Verse</div><h3>${pretty(ref)}${ctx}</h3>${nav}<p class="verse">${verseHtml(ref, e, hl, rs)}</p>`
     + `<div class="nav small">${near(prevV) ? `<a href="${verseLink(prevV, e)}">← ${pretty(prevV)}</a>` : ''}<span class="sp"></span>${near(nextV) ? `<a href="${verseLink(nextV, e)}">${pretty(nextV)} →</a>` : ''}</div>`
     + (names.length ? `<h2>Named in this verse</h2><div class="chips">${names.map(([id]) => `<a class="chip${id === e ? ' on' : ''}" href="#entity/${esc(id)}">${esc(label(id))}</a>`).join('')}</div>` : (D.lists[bookOf(ref)] ? '<p class="small">No indexed names in this verse.</p>' : ''))
@@ -569,17 +639,17 @@ function rootCard(s) {
 function readView(arg) {
   const [b, c0, v0] = arg.split('.');
   if (!bookName[b]) return crumb([['Not found', '']]) + `<div class="card"><p class="small">Not a book this reader knows.</p></div>`;
-  if (!isIndexed(b)) return crumb([bookCrumb(b), ['Read', '']]) + `<div class="card"><h3>${esc(bookName[b])}</h3><p class="note">Names not yet indexed for ${esc(bookName[b])}, and its text is not in the reader yet. You can read ${INDEXED.map(x => `<a href="${readLink(x + '.1')}">${esc(bookName[x])}</a>`).join(' or ')}.</p></div>`;
+  if (!isReadable(b)) return crumb([bookCrumb(b), ['Read', '']]) + `<div class="card"><h3>${esc(bookName[b])}</h3><p class="note">Names not yet indexed for ${esc(bookName[b])}, and its text is not in the reader yet. You can read ${READABLE.map(x => `<a href="${readLink(x + '.1')}">${esc(bookName[x])}</a>`).join(', ')}.</p></div>`;
   const chs = chaptersOf(b), c = chs.includes(+c0) ? +c0 : chs[0], refs = CH[b][c];
   const at = v0 ? `${b}.${c}.${+v0}` : null, k = chs.indexOf(c);
   const prevC = chs[k - 1], nextC = chs[k + 1];
-  const picker = `<select id="rbook" aria-label="Book">${INDEXED.map(x => `<option value="${x}"${x === b ? ' selected' : ''}>${esc(bookName[x])}</option>`).join('')}</select>`
+  const picker = `<select id="rbook" aria-label="Book">${READABLE.map(x => `<option value="${x}"${x === b ? ' selected' : ''}>${esc(bookName[x])}</option>`).join('')}</select>`
     + `<select id="rchap" aria-label="Chapter">${chs.map(x => `<option value="${x}"${x === c ? ' selected' : ''}>Chapter ${x}</option>`).join('')}</select>`;
   const pn = `${prevC ? `<a href="${readLink(b + '.' + prevC)}">← Chapter ${prevC}</a>` : ''}${nextC ? `<a href="${readLink(b + '.' + nextC)}">Chapter ${nextC} →</a>` : ''}`;
   return crumb([bookCrumb(b), ['Chapter ' + c, '']], picker + pn)
     + `<div class="text">${refs.map(r => { const v = r.split('.')[2];
         return `<span class="v${r === at ? ' hit' : ''}" id="v${v}"><sup><a href="${verseLink(r)}" title="${pretty(r)}: this verse on its own">${v}</a></sup>${verseHtml(r, null, null, [])}</span>`; }).join(' ')}</div>`
-    + `<div class="nav small" style="max-width:720px;margin-top:18px"><span>Click a name to see who or where it is.</span><span class="sp"></span>${pn.replace('</a><a', '</a> · <a')}</div>`;
+    + `<div class="nav small" style="max-width:720px;margin-top:18px"><span>${isIndexed(b) ? 'Click a name to see who or where it is.' : `Names in ${esc(bookName[b])} are not indexed yet; the text is here for the Words for love lens.`}</span><span class="sp"></span>${pn.replace('</a><a', '</a> · <a')}</div>`;
 }
 
 // ---- the book's front page: what is in the book, laid out as tiles
