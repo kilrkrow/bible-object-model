@@ -1,4 +1,4 @@
-"""Gate 3 helper: find every capitalised name in the KJV text of Acts and check it has an id.
+"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth) and check it has an id.
 
 A token counts as a name candidate when it is capitalised and its lower-case form never
 occurs anywhere in KJV Acts (so sentence-initial 'And', 'Then' drop out by themselves).
@@ -14,13 +14,17 @@ NOT_NAMES = {
     "Saviour": "title of Jesus", "Prince": "title of Jesus (Prince of life)", "Highest": "divine title",
     # ordinary words that only ever occur capitalised at the start of a sentence
     **{w: "sentence-initial word" for w in "Beware Canst Commanding Especially Fare Gird Howbeit Nevertheless "
-       "Notwithstanding Opening Refrain Revilest Separate Sorrowing Testifying Understandest Whereupon Whiles".split()},
+       "Notwithstanding Opening Refrain Revilest Separate Sorrowing Testifying Understandest Whereupon Whiles "
+       "Surely Intreat Hearest Ho".split()},
 }
 
 
 def scan(db_path):
     db = sqlite3.connect(db_path)
-    verses = db.execute("SELECT ref, text FROM verses WHERE translation='KJV' AND book='Acts' ORDER BY chapter, verse").fetchall()
+    # every book whose names are indexed (those with mentions); the lower-case test runs over all of their text
+    books = sorted({r.split(".")[0] for (r,) in db.execute("SELECT DISTINCT ref FROM mentions")})
+    verses = db.execute(f"SELECT ref, text FROM verses WHERE translation='KJV' AND book IN ({','.join('?' * len(books))}) "
+                        "ORDER BY book, chapter, verse", books).fetchall()
     alltext = " ".join(t for _, t in verses)
     lower = set(re.findall(r"\b[a-z]+\b", alltext))
     surf = collections.defaultdict(list)

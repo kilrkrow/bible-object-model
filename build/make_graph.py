@@ -139,7 +139,7 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
 <div id="app">
 <aside>
   <h1>Relationship graph</h1>
-  <p class="small">Acts and Paul's letters, KJV. Click a person or place to centre on it and list its relationships by type. Every line rests on a verse; click a line to see the quote.</p>
+  <p class="small">Acts, Ruth and Paul's letters, KJV. Click a person or place to centre on it and list its relationships by type. Every line rests on a verse; click a line to see the quote.</p>
   <input type="search" id="q" placeholder="Find a person, place or speech" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qres">
   <div id="qres" role="listbox" hidden></div>
   <p id="qmsg" class="small" role="status" hidden></p>

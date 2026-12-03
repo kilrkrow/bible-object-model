@@ -6,8 +6,9 @@ on and the exact words in that verse. Under the English words of Acts and John s
 "love" in John 21 resolves to agapaō or phileō, and a **speaker layer** that says who is talking. One data
 file feeds a Python library, an MCP server, a graph viewer, a map of Paul's travels and an optional Obsidian vault.
 
-Scope this round: the whole KJV as text; people, places and relationships in depth for Acts (plus the
-recipients of Paul's letters); Greek and speakers for Acts and John.
+Scope this round: the whole KJV as text; people, places and relationships in depth for Acts and Ruth (plus the
+recipients of Paul's letters); Greek and speakers for Acts and John. A book is indexed by adding it to
+`INDEXED_BOOKS` in `build/build.py` and fixing what the gates report; `reports/ruth-review.md` shows what that takes.
 
 ## What is here
 
@@ -16,7 +17,7 @@ recipients of Paul's letters); Greek and speakers for Acts and John.
 | `dist/acts-core.sqlite` | The data file (CC BY 4.0). See "What is in the data file" below. |
 | `dist/acts-theographic.sqlite` | Optional share-alike layer (CC BY-SA 4.0), separate on purpose; see ATTRIBUTION.md. |
 | `dist/graph/index.html` | The relationship graph. One file, works offline. Tick relationship types on and off; click a node or a line to see the verse. |
-| `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Each person and place also shows its name in the original: the Greek root (Strong's number) the KJV name translates, linking to a root page (`#root/G2384`) with every place it occurs in Acts and John and how the KJV renders it. Full for Acts; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
+| `dist/reader/index.html` | The book companion. One file, works offline. Open a book to see "People in this book" and "Places in this book" with counts; click a name for every verse it is in, previous and next appearance, and its relationships; open a verse to see the name marked where it stands. Each person and place also shows its name in the original: the Greek root (Strong's number) the KJV name translates, linking to a root page (`#root/G2384`) with every place it occurs in Acts and John and how the KJV renders it. Full for Acts and Ruth; other books say names are not yet indexed. Links to and from the graph (`reader/index.html#entity/paul`, `#verse/Acts.18.19?hl=4-22`, `graph/index.html#node/paul`). |
 | `dist/index-acts.json` | The people/places index of Acts for the print edition (pgDoc reads it as an annotation source). Schema `bibleobj-index/1`: every entity named in Acts, A to Z by label, with each mention as `{ref, pos, len, surface}` in Bible order; the typed edges touching them (`start`/`end` span their `quote`), in Bible order; and the edge types. Positions are 0-based character offsets into `verses.text` (KJV), so `text[pos:pos+len] == surface`. An edge's other end may be an entity not named in Acts (a speech, or a place known only from the letters). Core data only, CC BY 4.0, with the credit lines in `source.attribution`. |
 | `dist/volume/` | The place volume (needs internet and an http server, for example `python -m http.server -d dist`, then open `/volume/`). One place sits at the centre of a 3D view; drag to turn, scroll to zoom, click a thread to fan it out. Threads: Scripture across the whole Bible (TIPNR's references, grouped by testament, section, book and chapter), Map (OpenBible's possible sites, over a Natural Earth coastline), In the graph (stated links and names in the same verse), Images (a live Wikimedia Commons search by the place's Wikidata ID; nothing is stored), Archaeology (Pleiades and Wikidata records) and Other ancient writers (not yet sourced). Every thread says what kind of link it is. Whatever you open reads in full on a flat panel. |
 | `dist/maps/` | Paul's route: `paul-journeys.svg` (offline), `paul-journeys.html` (zoomable, needs internet), GeoJSON. |
@@ -25,8 +26,8 @@ recipients of Paul's letters); Greek and speakers for Acts and John.
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
 | `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader, index export, place volume. |
 | `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_index_export.py` (`index-acts.json`) `test_graph_search.py` (the graph search box) and `test_volume.py` (the place volume and `place_links`). `python -m pytest -q tests/` |
-| `reports/` | Gate results, hand-checked samples (links, word alignment, speakers), the five MCP questions. |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_index_export.py` (`index-acts.json`), `test_graph_search.py` (the graph search box), `test_ruth.py` (Ruth's names, corrections and genealogy) and `test_volume.py` (the place volume and `place_links`). `python -m pytest -q tests/` |
+| `reports/` | Gate results, samples checked by Claude (links, word alignment, speakers), every name in Ruth checked by Claude (`ruth-review.md`), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
 ## Run it on Windows (no WSL)
@@ -103,7 +104,7 @@ The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `
 | Table | What it holds |
 |---|---|
 | `verses`, `books`, `chapters` | All 66 books of the KJV (31,102 verses). |
-| `entities`, `aliases`, `mentions` | People, places, groups and speeches; every name occurrence in Acts with its exact position. |
+| `entities`, `aliases`, `mentions` | People, places, groups and speeches; every name occurrence in Acts and Ruth with its exact position. |
 | `edges`, `edge_types` | The typed relationship graph. Each edge: subject, type, object, ref, character span, quote, basis. |
 | `relations`, `itinerary` | Views over `edges` with the first pass's column names (family links; Paul's route). |
 | `speeches`, `utterances` | Who speaks which characters of which verse in Acts and John, each span with a basis. |
@@ -116,11 +117,11 @@ The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `
 Every row says which it is.
 
 - **Checked:** the text; relationships (each quote is verified against its verse at build time); speech boundaries in `curation/speeches.csv`; Jesus's words (from a red-letter edition).
-- **Drafted by machine:** the KJV-to-Greek alignment (39 of 40 right in a hand-checked sample, `reports/alignment-sample.md`) and speakers with basis `drafted` (23 of 24 named speakers right; most drafted spans are left without a speaker rather than guessed, `reports/speaker-sample.md`).
+- **Drafted by machine:** the KJV-to-Greek alignment (39 of 40 right in a sample checked by Claude, `reports/alignment-sample.md`) and speakers with basis `drafted` (23 of 24 named speakers right; most drafted spans are left without a speaker rather than guessed, `reports/speaker-sample.md`).
 
 ## Rules the data keeps
 
-- One occurrence of a name is one individual. Where a verse names two people called James, each occurrence is assigned by hand (`curation/occurrence_choices.csv`) and the build refuses to run if any word is claimed twice.
+- One occurrence of a name is one individual. Where a verse names two people called James, each occurrence is assigned one at a time, with a reason (`curation/occurrence_choices.csv`) and the build refuses to run if any word is claimed twice.
 - Every relationship carries an exact quote from its verse and its character span; the build checks both.
 - One speaker per character: when Peter quotes Jesus (Acts 11:16), the quoted words stay Jesus's and are marked "quoted by peter".
 - Dates: Acts states none, so birth and death are claims marked "not stated". A chronology's dates can appear only as a labelled view from the optional layer. A test scans every query result for bare years.

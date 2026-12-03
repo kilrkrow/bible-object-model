@@ -1,7 +1,7 @@
-"""Gate 5 helper: draw a fixed random sample of 20 links (seed 20261124) for a human check.
+"""Gate 5 helper: draw a fixed random sample of 20 links (seed 20261124) for checking against the verse text.
 
 Stratified so every kind of link is looked at: 8 name mentions, 6 itinerary stops, 6 family links.
-Writes reports/link-sample.md with the verse text beside each link; verdicts are filled in by hand.
+Writes reports/link-sample.md with the verse text beside each link; verdicts are filled in after reading each verse (so far by Claude; say who in the report).
 """
 import pathlib, random, sqlite3, sys
 

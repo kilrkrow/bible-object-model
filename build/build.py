@@ -20,12 +20,17 @@ import argparse, csv, hashlib, json, pathlib, re, sqlite3, sys, unicodedata
 from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 BUILD_VERSION = "0.1.0"
 TIPNR_FILE = "tipnr/Proper Nouns/TIPNR - Translators Individualised Proper Names with all References - STEPBible.org CC BY.txt"
 
 # Words are runs of letters, joined by an apostrophe or hyphen (KJV has few of either).
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
-REF_RE = re.compile(r"\bAct\.(\d+)\.(\d+)([a-z]?)")
+# Books whose names are indexed (people, places, mentions with positions): (OSIS code, TIPNR abbreviation).
+# Add a book here, rebuild, and fix what the gates report; every other book is text only.
+INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut")]
+TIPNR_TO_OSIS = {t: o for o, t in INDEXED_BOOKS}
+REF_RE = re.compile(r"\b(" + "|".join(t for _, t in INDEXED_BOOKS) + r")\.(\d+)\.(\d+)([a-z]?)")
 
 
 def words(text):
@@ -48,19 +53,24 @@ def read_csv(p):
 
 # --------------------------------------------------------------------------- KJV
 def load_kjv(src):
-    d = json.loads((src / "kjv/Acts.json").read_text(encoding="utf-8"))
+    """Every verse of the indexed books: (ref, book, chapter, verse, text), in canonical order."""
+    from bibleobj.books import BOOKS
+    fname = {o: f for f, o in BOOKS}
+    order = {o: i for i, (_, o) in enumerate(BOOKS)}
     verses = []
-    for ch in d["chapters"]:
-        for v in ch["verses"]:
-            c, n = int(ch["chapter"]), int(v["verse"])
-            verses.append((f"Acts.{c}.{n}", c, n, v["text"]))
-    verses.sort(key=lambda x: (x[1], x[2]))
+    for osis, _ in INDEXED_BOOKS:
+        d = json.loads((src / f"kjv/{fname[osis]}.json").read_text(encoding="utf-8"))
+        for ch in d["chapters"]:
+            for v in ch["verses"]:
+                c, n = int(ch["chapter"]), int(v["verse"])
+                verses.append((f"{osis}.{c}.{n}", osis, c, n, v["text"]))
+    verses.sort(key=lambda x: (order[x[1]], x[2], x[3]))
     return verses
 
 
 # ------------------------------------------------------------------------- TIPNR
 def parse_tipnr(src):
-    """Return entities that occur in Acts, with their forms and Acts references."""
+    """Return entities that occur in the indexed books, with their forms and references there."""
     t = (src / TIPNR_FILE).read_text(encoding="utf-8").replace("\r", "")
     parts = re.split(r"\n\$=+ ?([A-Z+()s ]+?)\s*\n", t)
     out = []
@@ -78,8 +88,8 @@ def parse_tipnr(src):
             if kind.startswith("Total") or len(s) < 5:
                 continue
             forms.append(s[3].strip())
-            for c, v, suf in REF_RE.findall(s[4]):
-                refs.append((int(c), int(v), suf or ""))
+            for b, c, v, suf in REF_RE.findall(s[4]):
+                refs.append((TIPNR_TO_OSIS[b], int(c), int(v), suf or ""))
         if not refs:
             continue
         brief = re.search(r"@Brief= *(.*)", body)
@@ -226,7 +236,7 @@ def build_core(src, out):
     gent_forms = sorted({g["form"] for g in gentilics}, key=lambda f: (-len(f), f))
     gent_of = {g["form"]: g for g in gentilics}
     extra_ents = read_csv(ROOT / "curation/extra_entities.csv")
-    vtext = {ref: text for ref, _, _, text in kjv}
+    vtext = {ref: text for ref, _, _, _, text in kjv}
 
     # --- ids: curated first, then slug(name); refuse to build with a collision
     for e in tip:
@@ -287,14 +297,14 @@ def build_core(src, out):
         cands = cands_of(e)
         e["cands"] = cands
         if e.get("curated_refs") == ["scan"]:
-            refs = sorted({(c_, v_, "") for ref_, c_, v_, text_ in kjv
+            refs = sorted({(b_, c_, v_, "") for ref_, b_, c_, v_, text_ in kjv
                            if any(re.search(pattern(f, False), text_) for f in cands)})
         elif e.get("curated_refs"):
-            refs = [(int(r.split(".")[1]), int(r.split(".")[2]), "") for r in e["curated_refs"]]
+            refs = [(r.split(".")[0], int(r.split(".")[1]), int(r.split(".")[2]), "") for r in e["curated_refs"]]
         else:
             refs = e["refs"]
-        for c, v, suf in refs:
-            ref = f"Acts.{c}.{v}"
+        for b, c, v, suf in refs:
+            ref = f"{b}.{c}.{v}"
             cr = corr.get((e["id"], ref))
             if cr and cr["action"] == "drop":
                 continue
@@ -375,7 +385,7 @@ def build_core(src, out):
     db = sqlite3.connect(out)
     db.executescript(SCHEMA)
     meta = {
-        "build_version": BUILD_VERSION, "scope": "Acts", "default_translation": "KJV",
+        "build_version": BUILD_VERSION, "scope": ", ".join(o for o, _ in INDEXED_BOOKS), "default_translation": "KJV",
         "word_rule": "a word is a run of letters A-Z joined by apostrophes or hyphens; numbers and punctuation are not words",
         "data_license": "CC BY 4.0 (derived from STEPBible TIPNR and OpenBible geocoding; KJV text is public domain outside the UK)",
         "date_rule": "No date is ever returned bare. Dates live only in claims and labelled claim_views.",
@@ -392,21 +402,28 @@ def build_core(src, out):
     db.execute("INSERT INTO translations VALUES(?,?,?,?,?,?)",
                ("KJV", "King James Version (1769 Oxford text)", "Textus Receptus", "KJV", "Public domain (Crown rights in the UK)", "kjv"))
 
-    # --- text
-    chap = defaultdict(lambda: [0, 0])
-    tw = tc = 0
-    for ref, c, n, text in kjv:
-        w, ch = len(words(text)), len(text)
-        db.execute("INSERT INTO verses VALUES(?,?,?,?,?,?,?,?)", (ref, "KJV", "Acts", c, n, text, w, ch))
-        chap[c][0] += 1
-        chap[c][1] += w
-        tw += w
-        tc += ch
-    for c in sorted(chap):
-        db.execute("INSERT INTO chapters VALUES(?,?,?,?,?)", ("Acts", "KJV", c, chap[c][0], chap[c][1]))
-    db.execute("INSERT INTO books VALUES(?,?,?,?,?,?,?,?)", ("Acts", "KJV", "Acts", "NT", len(chap), len(kjv), tw, tc))
+    # --- text of the indexed books (layers.py adds the other books)
+    from bibleobj.books import BOOKS
+    fname = {o: f for f, o in BOOKS}
+    for osis, _ in INDEXED_BOOKS:
+        chap = defaultdict(lambda: [0, 0])
+        tw = tc = nv = 0
+        for ref, b, c, n, text in kjv:
+            if b != osis:
+                continue
+            w, ch = len(words(text)), len(text)
+            db.execute("INSERT INTO verses VALUES(?,?,?,?,?,?,?,?)", (ref, "KJV", osis, c, n, text, w, ch))
+            chap[c][0] += 1
+            chap[c][1] += w
+            tw += w
+            tc += ch
+            nv += 1
+        for c in sorted(chap):
+            db.execute("INSERT INTO chapters VALUES(?,?,?,?,?)", (osis, "KJV", c, chap[c][0], chap[c][1]))
+        testament = "NT" if [o for _, o in BOOKS].index(osis) >= 39 else "OT"
+        db.execute("INSERT INTO books VALUES(?,?,?,?,?,?,?,?)", (osis, "KJV", fname[osis], testament, len(chap), nv, tw, tc))
 
-    # --- entities that the KJV text of Acts actually names
+    # --- entities that the KJV text of the indexed books actually names
     mentioned = {k[0] for k in mentions}
     dropped = sorted(e["id"] for e in tip if e["id"] not in mentioned)
     for e in sorted(tip, key=lambda e: e["id"]):
@@ -421,7 +438,7 @@ def build_core(src, out):
         if e["kind"] == "person":
             for prop in ("born", "died"):
                 db.execute("INSERT INTO claims VALUES(?,?,?,?,?,?)",
-                           (e["id"], prop, "not-stated", 1, None, "The KJV text of Acts gives no year for this."))
+                           (e["id"], prop, "not-stated", 1, None, "The KJV text gives no year for this."))
         if e["kind"] == "place" and e["tipnr_key"]:
             g = geo.get(tipnr_short(e["tipnr_key"])) or geo.get("name:" + e["name"].lower()) or geo.get("name:mount " + e["name"].lower())
             if g:
@@ -510,8 +527,9 @@ def build_theographic(src, core_path, out):
     people = {p["id"]: p["fields"] for p in json.loads((th / "people.json").read_text(encoding="utf-8"))}
     places = {p["id"]: p["fields"] for p in json.loads((th / "places.json").read_text(encoding="utf-8"))}
     verses = json.loads((th / "verses.json").read_text(encoding="utf-8"))
-    acts = [v["fields"] for v in verses if v["fields"]["osisRef"].startswith("Acts.")]
-    theo_refs = defaultdict(set)  # theographic id -> Acts refs
+    indexed = tuple(o + "." for o, _ in INDEXED_BOOKS)
+    acts = [v["fields"] for v in verses if v["fields"]["osisRef"].startswith(indexed)]
+    theo_refs = defaultdict(set)  # theographic id -> refs in the indexed books
     for v in acts:
         for pid in v.get("people", []):
             theo_refs[pid].add(v["osisRef"])

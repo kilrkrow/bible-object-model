@@ -1,8 +1,8 @@
-# Hand check: KJV-to-Greek word alignment
+# Sample check: KJV-to-Greek word alignment
 
 The alignment links each KJV content word of Acts and John to the Greek word it translates. It is a machine draft
 (IBM Model 1 trained on the whole New Testament, with a word-order prior and STEPBible's English glosses as hints),
-so it was checked by hand on a random sample. Drawn with `python tests/samples.py alignment` (seed 20261125).
+so Claude (Claude Code), not a person, checked a random sample. Drawn with `python tests/samples.py alignment` (seed 20261125).
 
 **Result: 39 of 40 correct.** The one miss is a preposition that has no Greek word of its own in this verse's
 alignment, a known weak spot (prepositions and particles are often folded into a Greek verb or case ending).

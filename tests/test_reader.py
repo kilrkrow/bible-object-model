@@ -81,7 +81,7 @@ def test_appearances_in_canonical_order(data):
 
 
 def test_other_books_fall_back_honestly(data):
-    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Acts"]
+    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Ruth", "Acts"]  # canonical order
     assert len(data["books"]) == 66
     page = make_reader.render(data)
     assert "Names not yet indexed" in page
@@ -143,11 +143,11 @@ def test_entity_lookups_ignore_object_prototype():
 def test_reader_credit_line_and_attribution(data):
     page = make_reader.render(data)
     assert TIPNR_CREDIT in page
-    assert "Hand-curated relationships for this project, CC BY 4.0." in page
+    assert "Curated relationships for this project, CC BY 4.0." in page
     att = (ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
     assert "## Reader" in att
     assert TIPNR_CREDIT in att
-    assert "hand-curated relationships" in att.lower()
+    assert "curated relationships" in att.lower()
 
 
 # ------------------------------------------------------------- Greek name roots

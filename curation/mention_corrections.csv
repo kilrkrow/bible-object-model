@@ -25,3 +25,6 @@ jesus,Acts.8.37,add,,Acts 8:37 is in the KJV (Textus Receptus) but not in most m
 jesus,Acts.9.29,add,,KJV (Textus Receptus) reads 'the Lord Jesus'
 jesus,Acts.19.10,add,,KJV (Textus Receptus) reads 'the word of the Lord Jesus'
 zeus,Acts.19.35,add,,KJV 'the image which fell down from Jupiter' renders one Greek word (diopetes)
+judah,Ruth.1.1,drop,,"TIPNR links the land of Judah inside the KJV compound 'Bethlehemjudah', which is one word and is linked to Bethlehem"
+judah,Ruth.1.2,drop,,"TIPNR links the land of Judah inside the KJV compound 'Bethlehemjudah', which is one word and is linked to Bethlehem"
+judah,Ruth.1.7,retarget,judah-land,"'the land of Judah': the territory, not the patriarch"
