@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Place Volume</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Layout: the volume fills the left of the screen, a flat reading panel sits on the right; on phones the panel drops below.
+   One deliberate dark look: a projection reads best on a dark ground. Thread colours encode what kind of link each one is. */
+:root{
+  --ground:#060B11; --ground2:#0C1620; --ink:#E4ECF1; --muted:#8B9AA6; --line:#1E2B36; --panel:#0B131B;
+  --text:#EADFC6; --stated:#E3A65A; --graph:#74AAF0; --search:#5FD4C4; --map:#9CD67E; --link:#C2B5F4; --empty:#5A6873;
+  --f-ui:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-text:Spectral,Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:15px/1.45 var(--f-ui);display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,430px);overflow:hidden}
+button,select{font:inherit;color:inherit}
+a{color:var(--graph)}
+:focus-visible{outline:2px solid var(--search);outline-offset:2px}
+#stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--ground2),var(--ground) 70%)}
+#stage canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{pointer-events:auto;background:none;border:0;padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;font:500 12px var(--f-ui);color:var(--ink);text-shadow:0 0 6px var(--ground),0 0 2px var(--ground);transform:translateY(-16px);opacity:.92}
+.lbl:hover{background:rgba(255,255,255,.06)}
+.lbl small{display:block;font:400 10px var(--f-mono);color:var(--muted);text-align:center}
+.lbl.root{font:600 20px var(--f-ui);letter-spacing:.02em;transform:translateY(-26px)}
+.lbl.thread{font-size:14px;font-weight:600}
+.lbl.focus{color:var(--search)}
+.lbl.dim{opacity:.5}
+.hud{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));right:16px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.hud > *{pointer-events:auto}
+.title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+h1{margin:0;font:600 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 8px;max-width:70vw}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;font-size:13px;color:var(--muted)}
+.crumbs button{background:none;border:0;padding:1px 4px;border-radius:3px;cursor:pointer;color:var(--ink)}
+.crumbs button:hover{background:rgba(255,255,255,.07)}
+.crumbs span{opacity:.5}
+.legend{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);max-width:calc(100% - 32px);pointer-events:none}
+.legend i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.legend i.dash{border-top-style:dashed}
+.hint{position:absolute;right:16px;bottom:max(12px,env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted);pointer-events:none;text-align:right}
+#panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px max(18px,env(safe-area-inset-right,0px)) 30px 20px;min-width:0}
+.eyebrow{font:600 11px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.eyebrow i{width:18px;border-top:2px solid;display:inline-block}
+.eyebrow i.dash{border-top-style:dashed}
+#panel h2{font:600 24px/1.15 var(--f-ui);margin:6px 0 4px;text-wrap:balance}
+#panel .sub{color:var(--muted);margin:0 0 14px}
+#panel p{max-width:62ch}
+.verses{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.verse{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;font:15.5px/1.55 var(--f-text);color:var(--text)}
+.verse .ref{font:500 11.5px/1.9 var(--f-mono);color:var(--muted)}
+.verse mark{background:none;color:var(--ink);font-weight:500;border-bottom:1.5px solid var(--text)}
+.bookhead{font:600 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin:10px 0 16px;font-variant-numeric:tabular-nums}
+.stats button{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px}
+.stats button:hover{color:var(--search)}
+.stats .n{font:500 13px var(--f-mono);text-align:right;color:var(--muted)}
+.pill{font:500 10.5px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.photo{margin:10px 0 14px}
+.photo img{display:block;width:100%;height:auto;border-radius:4px;background:var(--ground2)}
+.photo figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.grid button{background:var(--ground2);border:1px solid var(--line);border-radius:4px;padding:0;cursor:pointer;aspect-ratio:1;overflow:hidden;max-width:100%}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+.btn:hover{border-color:var(--search)}
+.note{font-size:13px;color:var(--muted)}
+svg.map{display:block;width:100%;height:auto;background:var(--ground2);border-radius:4px;margin:8px 0}
+.loading{color:var(--muted);font-style:italic}
+@media (max-width:820px){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto;overflow:auto;height:auto}
+  #stage{height:62vh}
+  #panel{border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<section id="stage" aria-label="Place volume">
+  <div id="labels"></div>
+  <div class="hud">
+    <div class="title"><h1>Place volume</h1><label for="pick" class="note" style="position:absolute;left:-9999px">Place</label><select id="pick"></select></div>
+    <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="hint">Drag to turn · scroll to zoom · click a thread to open it</div>
+</section>
+<aside id="panel" aria-live="polite"></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const strip = s => String(s ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// What kind of link each thread is. The colour and the dash say it in the volume; the words say it in the panel.
+const BASIS = {
+  text:   {label:"Scripture",        say:"named in the verse (TIPNR)", dash:false},
+  stated: {label:"Stated",           say:"stated in the graph",        dash:false},
+  graph:  {label:"Same verse",       say:"named in the same verse",    dash:false},
+  map:    {label:"Map",              say:"located by OpenBible",       dash:false},
+  link:   {label:"Record elsewhere", say:"an outside record",          dash:false},
+  search: {label:"Found by search",  say:"found by search, not checked", dash:true},
+  empty:  {label:"Not yet sourced",  say:"not yet sourced",            dash:true},
+};
+const color = b => css("--" + b);
+
+let D, LAND, BOOK = {}, PLACE = {};
+let root = null, path = [];
+
+/* ------------------------------------------------------------------ tree */
+function node(label, basis, opts = {}) { return {label, basis, kids: null, ...opts}; }
+const chunk = (xs, n) => xs.length <= n ? [xs] : Array.from({length: Math.ceil(xs.length / n)}, (_, i) => xs.slice(i * n, i * n + n));
+const pv = r => { const [b, c, v] = r.split("."); return `${BOOK[b] ? BOOK[b].name : b} ${c}:${v}`; };
+
+function versesNode(label, refs, basis, extra = {}) {
+  return node(label, basis, {count: refs.length, refs, ...extra});
+}
+function scriptureKids(p) {
+  const by = {};
+  for (const r of p.verses) (by[r.split(".")[0]] ||= []).push(r);
+  const testament = t => {
+    const books = D.books.filter(b => b.t === t && by[b.osis]);
+    const total = books.reduce((n, b) => n + by[b.osis].length, 0);
+    const name = t === "OT" ? "Old Testament" : "New Testament";
+    if (!total) return node(name, "empty", {count: 0, why: `${p.name} is not named in the ${name} (by TIPNR's count).`});
+    const bookNode = b => versesNode(b.name, by[b.osis], "text", {kidsOf: bookKids});
+    let kids;
+    if (books.length > 8) {
+      kids = D.sections.filter(s => s[0] === t).map(([, label, osis]) => {
+        const bs = books.filter(b => osis.includes(b.osis));
+        if (!bs.length) return null;
+        return versesNode(label, bs.flatMap(b => by[b.osis]), "text", {kids: bs.map(bookNode)});
+      }).filter(Boolean);
+    } else kids = books.map(bookNode);
+    return versesNode(name, books.flatMap(b => by[b.osis]), "text", {kids});
+  };
+  return [testament("OT"), testament("NT")];
+}
+function bookKids(n) {
+  if (n.refs.length <= 14) return n.refs.map(r => versesNode(pv(r).replace(/^.* (?=\d+:)/, ""), [r], "text"));
+  const byCh = {};
+  for (const r of n.refs) (byCh[r.split(".")[1]] ||= []).push(r);
+  const chs = Object.entries(byCh).map(([c, rs]) => versesNode(`${n.label} ${c}`, rs, "text", {kidsOf: chapterKids}));
+  return chs.length <= 14 ? chs : chunk(chs, 14).map(g => versesNode(`${g[0].label}–${g[g.length - 1].label.split(" ").pop()}`, g.flatMap(c => c.refs), "text", {kids: g}));
+}
+function chapterKids(n) {
+  return chunk(n.refs, 14).length === 1
+    ? n.refs.map(r => versesNode(pv(r).split(" ").pop(), [r], "text"))
+    : chunk(n.refs, 14).map(g => versesNode(`${pv(g[0]).split(" ").pop()}–${pv(g[g.length - 1]).split(":").pop()}`, g, "text", {kidsOf: chapterKids}));
+}
+
+const ENT = id => (D.entities[id] || [id])[0];
+const VERB = {visited:"came to", wrote_to:"wrote to", preached:"preached at", spoke:"spoke at", taught:"taught at"};
+function graphKids(p) {
+  const stated = p.stated.map(([s, t, o, ref, quote, leg]) => versesNode(
+    `${ENT(s)} ${VERB[t] || t.replace(/_/g, " ")} ${ENT(o)}`, [ref], "stated",
+    {small: leg ? `${leg} · ${pv(ref)}` : pv(ref), quote}));
+  const along = p.alongside.map(([id, refs]) => versesNode(ENT(id), refs, "graph", {small: `${refs.length} verse${refs.length > 1 ? "s" : ""}`, entity: id}));
+  return [
+    stated.length ? node("Stated links", "stated", {count: stated.length, kids: stated.slice(0, 14), all: stated})
+                  : node("Stated links", "empty", {count: 0, why: `No link in the graph names ${p.name} yet. Stated links are curated by hand, so far mostly for Paul's journeys.`}),
+    along.length ? node("Named alongside, in Acts", "graph", {count: along.length, kids: along.slice(0, 14), all: along})
+                 : node("Named alongside, in Acts", "empty", {count: 0, why: "Only Acts has every name indexed so far, and this place is not named there."}),
+  ];
+}
+function mapKids(p) {
+  return p.sites.map(([lat, lon, conf, label], i) => node(label || `Site ${i + 1}`, "map", {small: i === 0 ? "best fit" : `confidence ${Math.round(conf * 100)}%`, site: [lat, lon, conf, label], mapOf: p}));
+}
+function archaeologyKids(p) {
+  const k = [];
+  if (p.links.pleiades) k.push(node("Pleiades record", "link", {small: `place ${p.links.pleiades.id}`, href: p.links.pleiades.url,
+    why: "Pleiades is the standard gazetteer of ancient places. Its record gathers the ancient names, time periods and scholarly references for this site."}));
+  if (p.links.wikidata) k.push(node("Wikidata item", "link", {small: p.links.wikidata.id, href: p.links.wikidata.url,
+    why: "Wikidata ties together the encyclopedia articles, images and catalogue records about this place. It is also what the image search uses."}));
+  k.push(node("Excavation reports", "empty", {why: "Excavation and survey reports for the site. A source still to be chosen and licensed."}));
+  k.push(node("Site photographs", "empty", {why: "Photographs of the remains, for example from the Manar al-Athar open archive (free for teaching and research)."}));
+  return k;
+}
+function ancientKids(p) {
+  return [
+    node("Josephus", "empty", {why: `Mentions of ${p.name} in Josephus. William Whiston's 1737 translation is in the public domain; the work still to do is finding each mention, as we did for Acts.`}),
+    node("Greek and Roman geographers", "empty", {why: "Strabo, Pliny and others describe many of these places. Public-domain translations exist; none are indexed yet."}),
+    node("Early church writers", "empty", {why: "Eusebius and others place events at many of these cities. Not yet sourced."}),
+  ];
+}
+
+function buildTree(p) {
+  const r = node(p.name, "root", {place: p, root: true});
+  r.kids = [
+    node("Scripture", "text", {count: p.verses.length, refs: p.verses, kids: scriptureKids(p)}),
+    node("Map", "map", {count: p.sites.length, mapOf: p, kids: mapKids(p)}),
+    node("In the graph", "stated", {count: p.stated.length + p.alongside.length, kids: graphKids(p)}),
+    node("Images", "search", {loader: imagesKids, place: p, small: p.links.wikidata ? "live search" : "no Wikidata ID"}),
+    node("Archaeology", "link", {kids: archaeologyKids(p)}),
+    node("Other ancient writers", "empty", {kids: ancientKids(p)}),
+  ];
+  return r;
+}
+
+/* ------------------------------------------------------------------ live image search (Wikimedia Commons) */
+const API = "https://commons.wikimedia.org/w/api.php";
+const II = "&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=480&iiextmetadatafilter=Artist|LicenseShortName|DateTimeOriginal|ObjectName|Categories";
+const commons = (search, limit = 40) => commonsQuery(`&generator=search&gsrnamespace=6&gsrlimit=${limit}&gsrsearch=${encodeURIComponent(search)}`);
+const commonsTitles = titles => commonsQuery(`&titles=${encodeURIComponent(titles.join("|"))}`);
+async function commonsQuery(part) {
+  const j = await (await fetch(`${API}?action=query&format=json&origin=*${part}${II}`)).json();
+  return Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).map(pg => {
+    const ii = pg.imageinfo?.[0] || {}, m = ii.extmetadata || {};
+    const date = strip(m.DateTimeOriginal?.value), yr = +((date.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) || [])[1] || 0);
+    return {title: strip(m.ObjectName?.value) || pg.title.replace(/^File:|\.[a-z0-9]+$/gi, "").replace(/_/g, " "),
+            file: pg.title, thumb: ii.thumburl, page: ii.descriptionurl, mime: ii.mime || "",
+            artist: strip(m.Artist?.value), licence: strip(m.LicenseShortName?.value), date, year: yr,
+            cats: strip(m.Categories?.value)};
+  }).filter(x => x.thumb && /^image\//.test(x.mime));
+}
+async function commonsCategory(q) {
+  const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
+  return j.entities?.[q]?.claims?.P373?.[0]?.mainsnak?.datavalue?.value || null;
+}
+const kindOf = x => /\bmaps?\b|\bplans?\b/i.test(x.title + " " + x.cats) ? "Maps, plans and drawings"
+  : (x.year && x.year < 1900) || /engraving|painting|lithograph|etching|woodcut|illustration|\bprints?\b/i.test(x.cats + " " + x.title) ? "Old prints and paintings"
+  : x.mime === "image/jpeg" ? "Photographs" : "Maps, plans and drawings";
+async function imagesKids(n) {
+  const p = n.place, kids = [];
+  if (p.photo) {
+    // ask the API for the file's thumbnail: upload.wikimedia.org allows cross-origin use, so it can texture a sprite
+    const [x] = await commonsTitles([`File:${p.photo.file}`]).catch(() => []);
+    kids.push(node("OpenBible's photo", "link", {small: "chosen by OpenBible",
+      img: {...(x || {thumb: null}), title: p.photo.desc, artist: p.photo.credit, page: p.photo.page}}));
+  }
+  const q = p.links.wikidata?.id;
+  if (!q) return kids.concat(node("Image search", "empty", {why: `${p.name} has no Wikidata ID yet, so there is nothing exact to search by. A keyword search would bring back every other place with the same name.`}));
+  const [tagged, cat] = await Promise.all([commons(`haswbstatement:P180=${q}`), commonsCategory(q)]);
+  const inCat = cat ? await commons(`incategory:"${cat.replace(/"/g, "")}"`, 40) : [];
+  const seen = new Set(), all = [];
+  for (const [list, how] of [[tagged, "tagged as showing this place"], [inCat, `in the Commons category “${cat}”`]])
+    for (const x of list) if (!seen.has(x.file)) { seen.add(x.file); all.push({...x, how}); }
+  const groups = {};
+  for (const x of all) (groups[kindOf(x)] ||= []).push(x);
+  for (const g of ["Photographs", "Old prints and paintings", "Maps, plans and drawings"]) {
+    const xs = groups[g] || [];
+    kids.push(xs.length
+      ? node(g, "search", {count: xs.length, imgs: xs, kids: xs.slice(0, 14).map(x => node(x.title.length > 34 ? x.title.slice(0, 32) + "…" : x.title, "search", {img: x}))})
+      : node(g, "empty", {count: 0, why: `The search found no ${g.toLowerCase()} for ${p.name}.`}));
+  }
+  n.searchNote = `Searched Wikimedia Commons live for files tagged as depicting ${q}${cat ? ` and files in the category “${cat}”` : ""}: ${all.length} found.`;
+  return kids;
+}
+
+/* ------------------------------------------------------------------ 3D */
+const stage = $("#stage");
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+stage.prepend(renderer.domElement);
+const labels = new THREE.CSS2DRenderer({element: $("#labels")});
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x060b11, 0.0024);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 4000);
+camera.position.set(0, 70, 230);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.autoRotate = !REDUCED; controls.autoRotateSpeed = 0.35;
+controls.minDistance = 20; controls.maxDistance = 700;
+controls.addEventListener("start", () => { controls.autoRotate = false; tween = null; });
+
+const world = new THREE.Group(); scene.add(world);
+const glow = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.85)"); r.addColorStop(0.5, "rgba(255,255,255,.18)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const texCache = {};
+const loader = new THREE.TextureLoader(); loader.setCrossOrigin("anonymous");
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); labels.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function placeKids(n, parent, depth) {
+  const kids = n.kids || [];
+  if (n.root) {
+    kids.forEach((k, i) => {
+      const a = (i / kids.length) * Math.PI * 2 + 0.3, el = i % 2 ? 0.42 : 0.08;
+      k.pos = V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)).multiplyScalar(78);
+    });
+    return;
+  }
+  const d = n.pos.clone().sub(parent.pos).normalize();
+  const up = Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0);
+  const u = new THREE.Vector3().crossVectors(d, up).normalize(), w = new THREE.Vector3().crossVectors(d, u).normalize();
+  const L = 40 * Math.pow(0.8, depth - 1), R = kids.length === 1 ? 0 : Math.min(46, 9 + kids.length * 3.4);
+  kids.forEach((k, i) => {
+    const a = (i / kids.length) * Math.PI * 2 + 0.6;
+    k.pos = n.pos.clone().add(d.clone().multiplyScalar(L)).add(u.clone().multiplyScalar(Math.cos(a) * R)).add(w.clone().multiplyScalar(Math.sin(a) * R * 0.8));
+  });
+}
+
+let mapPlane = null, ring = null;
+function holoMap(p) {
+  if (mapPlane) { scene.remove(mapPlane); mapPlane.geometry.dispose(); mapPlane.material.map.dispose(); mapPlane.material.dispose(); }
+  const [lat0, lon0] = p.sites[0] || [31.8, 35.2];
+  const span = 9, c = document.createElement("canvas"); c.width = c.height = 1024;
+  const g = c.getContext("2d"), k = Math.cos(lat0 * Math.PI / 180);
+  const X = lon => 512 + (lon - lon0) * k / span * 512, Y = lat => 512 - (lat - lat0) / span * 512;
+  const grd = g.createRadialGradient(512, 512, 60, 512, 512, 512);
+  grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = "rgba(94,212,196,.10)"; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = "rgba(94,212,196,.32)"; g.strokeStyle = "rgba(160,240,228,.9)"; g.lineWidth = 2;
+  for (const ring of LAND.rings) {
+    g.beginPath(); ring.forEach(([lo, la], i) => i ? g.lineTo(X(lo), Y(la)) : g.moveTo(X(lo), Y(la))); g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = "rgba(255,255,255,.55)";
+  for (const q of D.places) if (q.sites[0] && q !== p) { const [la, lo] = q.sites[0]; g.beginPath(); g.arc(X(lo), Y(la), 4, 0, 7); g.fill(); }
+  g.strokeStyle = "rgba(160,240,228,.25)"; g.lineWidth = 1;
+  for (let lo = Math.ceil(lon0 - 20); lo < lon0 + 20; lo++) if (lo % 2 === 0) { g.beginPath(); g.moveTo(X(lo), 0); g.lineTo(X(lo), 1024); g.stroke(); }
+  for (let la = Math.ceil(lat0 - 12); la < lat0 + 12; la++) if (la % 2 === 0) { g.beginPath(); g.moveTo(0, Y(la)); g.lineTo(1024, Y(la)); g.stroke(); }
+  g.globalCompositeOperation = "destination-in"; g.fillStyle = grd; g.fillRect(0, 0, 1024, 1024);
+  g.globalCompositeOperation = "source-over";
+  g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 3; g.beginPath(); g.arc(512, 512, 14, 0, 7); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  mapPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshBasicMaterial({map: tex, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending}));
+  mapPlane.rotation.x = -Math.PI / 2; mapPlane.position.y = -62;
+  scene.add(mapPlane);
+}
+
+function lineBetween(a, b, basis, dim) {
+  const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+  const col = new THREE.Color(color(basis === "root" ? "search" : basis));
+  const mat = BASIS[basis]?.dash
+    ? new THREE.LineDashedMaterial({color: col, dashSize: 2.2, gapSize: 2.2, transparent: true, opacity: dim ? 0.25 : 0.6})
+    : new THREE.LineBasicMaterial({color: col, transparent: true, opacity: dim ? 0.22 : 0.55});
+  const l = new THREE.Line(geo, mat); if (BASIS[basis]?.dash) l.computeLineDistances();
+  return l;
+}
+function dot(n, size, dim) {
+  let m;
+  if (n.img && n.img.thumb) {
+    const t = texCache[n.img.thumb] ||= loader.load(n.img.thumb);
+    m = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, opacity: dim ? 0.5 : 1, depthWrite: false}));
+    m.scale.set(13, 13, 1);
+  } else {
+    m = new THREE.Sprite(new THREE.SpriteMaterial({map: glow, color: new THREE.Color(color(n.basis === "root" ? "ink" : n.basis)),
+      transparent: true, opacity: dim ? 0.45 : 1, blending: THREE.AdditiveBlending, depthWrite: false}));
+    m.scale.set(size, size, 1);
+  }
+  m.position.copy(n.pos); m.userData.node = n;
+  return m;
+}
+function label(n, cls, dim) {
+  const b = document.createElement("button");
+  b.className = `lbl ${cls}${dim ? " dim" : ""}${n === path[path.length - 1] ? " focus" : ""}`;
+  const count = n.count != null ? `${n.count}` : "";
+  const small = n.small || count;
+  b.innerHTML = esc(n.label) + (small ? `<small>${esc(small)}</small>` : "");
+  b.title = `${n.label}: ${BASIS[n.basis]?.say || ""}`;
+  b.addEventListener("click", e => { e.stopPropagation(); select(n); });
+  const o = new THREE.CSS2DObject(b); o.position.copy(n.pos);
+  return o;
+}
+
+function draw() {
+  while (world.children.length) world.remove(world.children[0]);
+  const focus = path[path.length - 1];
+  const sizes = [16, 9, 6.5, 5, 4.2];
+  const add = (n, depth, parent, dim) => {
+    if (parent) world.add(lineBetween(parent.pos, n.pos, n.basis, dim));
+    world.add(dot(n, sizes[Math.min(depth, 4)], dim));
+    world.add(label(n, depth === 0 ? "root" : depth === 1 ? "thread" : "", dim));
+  };
+  add(root, 0, null, false);
+  for (const k of root.kids) add(k, 1, root, path.length > 1 && path[1] !== k);
+  for (let i = 1; i < path.length; i++) {
+    const n = path[i];
+    for (const k of n.kids || []) add(k, i + 1, n, i < path.length - 1 && path[i + 1] !== k);
+  }
+  if (ring) world.add(ring);
+}
+
+/* ------------------------------------------------------------------ focus and camera */
+let tween = null;
+function flyTo(n, depth) {
+  // frame the node together with whatever it just fanned out
+  const pts = [n.pos, ...(n.kids || []).map(k => k.pos).filter(Boolean)];
+  const centre = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+  const spread = Math.max(...pts.map(p => p.distanceTo(centre)));
+  const dist = depth === 0 ? 250 : Math.max(70, spread * 2.6 + 30);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const goalT = centre, goalP = centre.clone().add(dir.multiplyScalar(dist));
+  if (REDUCED) { controls.target.copy(goalT); camera.position.copy(goalP); return; }
+  tween = {goalT, goalP};
+}
+async function select(n) {
+  const at = path.indexOf(n);
+  if (at >= 0) path = path.slice(0, at + 1);
+  else {
+    let parentAt = path.findIndex(p => (p.kids || []).includes(n));
+    if (parentAt < 0) parentAt = 0;
+    path = path.slice(0, parentAt + 1).concat(n);
+  }
+  const parent = path[path.length - 2];
+  if (!n.kids && n.kidsOf) n.kids = n.kidsOf(n);
+  if (!n.kids && n.loader) {
+    n.loading = true; panel(n); draw();
+    try { n.kids = await n.loader(n); }
+    catch (e) { n.kids = [node("Search failed", "empty", {why: `The search did not answer (${e.message}). Click Images again to retry.`})]; n.retry = true; }
+    n.loading = false;
+    if (path[path.length - 1] !== n) return;
+  } else if (n.retry) { n.kids = null; n.retry = false; return select(n); }
+  if (n.kids && parent) placeKids(n, parent, path.length - 1);
+  draw(); crumbs(); panel(n); flyTo(n, path.length - 1);
+}
+
+function setRoot(id) {
+  const p = PLACE[id] || D.places[0];
+  root = buildTree(p); root.pos = V3(0, 0, 0); path = [root];
+  placeKids(root, null, 0);
+  holoMap(p);
+  $("#pick").value = p.id;
+  try { history.replaceState(null, "", "#" + p.id); } catch (e) {}
+  camera.position.set(0, 80, 250); controls.target.set(0, -6, 0); controls.autoRotate = !REDUCED;
+  draw(); crumbs(); panel(root);
+}
+
+function crumbs() {
+  $("#crumbs").innerHTML = path.map((n, i) => `<button data-i="${i}">${esc(n.label)}</button>`).join("<span>›</span>");
+}
+$("#crumbs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(path[+b.dataset.i]); });
+
+/* ------------------------------------------------------------------ picking in the volume */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener("pointerdown", e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(world.children.filter(o => o.isSprite))[0];
+  if (hit) select(hit.object.userData.node);
+});
+
+/* ------------------------------------------------------------------ the flat reading panel */
+function eyebrow(basis) {
+  const b = BASIS[basis] || {label: "Place", say: ""};
+  const c = basis === "root" ? "var(--ink)" : `var(--${basis})`;
+  return `<div class="eyebrow" style="color:${c}"><i class="${b.dash ? "dash" : ""}" style="border-color:${c}"></i>${esc(b.say || b.label)}</div>`;
+}
+function markName(text) {
+  const p = root.place, w = p.name.split(/[ (]/)[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return esc(text).replace(new RegExp(`\\b(${w}\\w*)`, "g"), "<mark>$1</mark>");
+}
+function versesHtml(refs, max = 120) {
+  let html = "", last = "";
+  for (const r of refs.slice(0, max)) {
+    const b = r.split(".")[0];
+    if (b !== last && refs.length > 1) { html += `<div class="bookhead">${esc(BOOK[b]?.name || b)}</div>`; last = b; }
+    html += `<div class="verse"><span class="ref">${esc(pv(r).replace(/^.* (?=\d+:)/, refs.length > 1 ? "" : "$&"))}</span><span>${markName(D.verses[r] || "")}</span></div>`;
+  }
+  if (refs.length > max) html += `<button class="btn" data-more="${max}">Show all ${refs.length} verses</button>`;
+  return `<div class="verses">${html}</div>`;
+}
+function mapSvg(p, focusSite) {
+  const sites = p.sites;
+  const [la0, lo0] = focusSite || sites[0];
+  const span = 4.5, k = Math.cos(la0 * Math.PI / 180), W = 400, H = 280;
+  const X = lo => W / 2 + (lo - lo0) * k / span * (W / 2), Y = la => H / 2 - (la - la0) / span * (W / 2);
+  const land = LAND.rings.map(r => "M" + r.map(([lo, la]) => `${X(lo).toFixed(1)},${Y(la).toFixed(1)}`).join("L") + "Z").join("");
+  const others = D.places.filter(q => q !== p && q.sites[0]).map(q => {
+    const [la, lo] = q.sites[0], x = X(lo), y = Y(la);
+    return x > -10 && x < W + 10 && y > -10 && y < H + 10 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="var(--muted)"><title>${esc(q.name)}</title></circle>` : "";
+  }).join("");
+  const pts = sites.map(([la, lo, conf, lab], i) => `<circle cx="${X(lo).toFixed(1)}" cy="${Y(la).toFixed(1)}" r="${i ? 4 : 6}" fill="${i ? "none" : "var(--map)"}" stroke="var(--map)" stroke-width="2"><title>${esc(lab)} (${Math.round(conf * 100)}%)</title></circle>
+    ${i === 0 ? `<text x="${X(lo) + 9}" y="${Y(la) + 4}" fill="var(--ink)" font-size="12" font-family="var(--f-ui)">${esc(lab)}</text>` : ""}`).join("");
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(p.name)}"><path d="${land}" fill="var(--line)" stroke="var(--muted)" stroke-width=".6" fill-rule="nonzero"/>${others}${pts}
+    <text x="${W - 8}" y="${H - 8}" text-anchor="end" fill="var(--muted)" font-size="10" font-family="var(--f-mono)">${la0.toFixed(2)}°N ${lo0.toFixed(2)}°E</text></svg>`;
+}
+function imgHtml(x) {
+  const big = x.thumb.replace(/\/(\d+)px-/, "/800px-").replace(/width=\d+/, "width=800");
+  return `<figure class="photo"><img src="${esc(big)}" alt="${esc(x.title)}" onerror="this.src='${esc(x.thumb)}'">
+    <figcaption>${esc(x.title)}${x.artist ? ` · ${esc(x.artist)}` : ""}${x.date ? ` · ${esc(x.date)}` : ""}<br>${x.licence ? `Licence: ${esc(x.licence)} · ` : ""}<a href="${esc(x.page)}" target="_blank" rel="noopener">Open on Wikimedia Commons</a></figcaption></figure>
+    ${x.how ? `<p class="note">Found because it is ${esc(x.how)}. Nobody has checked that it shows the right place.</p>` : ""}`;
+}
+function panel(n) {
+  const P = $("#panel"), p = root.place;
+  let h = eyebrow(n.basis) + `<h2>${esc(n.label)}</h2>`;
+  if (n.root) {
+    h += `<p class="sub">${esc(p.brief)}</p>`;
+    if (p.photo) h += imgHtml({title: p.photo.desc, thumb: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.photo.file)}?width=480`, page: p.photo.page, artist: p.photo.credit, licence: "", how: ""});
+    h += `<div class="stats">` + root.kids.map((k, i) => `<button data-kid="${i}"><span class="pill" style="color:var(--${k.basis})">${esc(BASIS[k.basis].label)}</span>${esc(k.label)}</button><span class="n">${k.count ?? (k.loader ? "live" : "")}</span>`).join("") + `</div>`;
+    h += `<p class="note">Turn the volume and click any thread to open it. What you open reads here.</p>`;
+    h += `<div class="links">${Object.entries(p.links).map(([s, l]) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${s === "wikidata" ? "Wikidata" : "Pleiades"} ${esc(l.id)}</a>`).join("")}</div>`;
+    h += `<p class="note">${esc(D.sources)}</p>`;
+  } else if (n.loading) {
+    h += `<p class="loading">Searching Wikimedia Commons…</p>`;
+  } else if (n.img) {
+    h += imgHtml(n.img);
+  } else if (n.imgs) {
+    h += `<p class="sub">${n.imgs.length} found by search. The volume shows the first ${Math.min(14, n.imgs.length)}.</p><div class="grid">` +
+      n.imgs.map((x, i) => `<button data-img="${i}" title="${esc(x.title)}"><img src="${esc(x.thumb)}" alt="${esc(x.title)}" loading="lazy"></button>`).join("") + `</div><div id="imgview"></div>`;
+  } else if (n.site || n.mapOf) {
+    const s = n.site;
+    h += mapSvg(n.mapOf, s);
+    if (s) h += `<p>${esc(s[3])}: OpenBible's confidence ${Math.round(s[2] * 100)}%.</p>
+      <div class="links"><a href="https://www.openstreetmap.org/?mlat=${s[0]}&mlon=${s[1]}#map=11/${s[0]}/${s[1]}" target="_blank" rel="noopener">Open in OpenStreetMap</a></div>`;
+    else h += `<p class="sub">${p.sites.length} possible site${p.sites.length > 1 ? "s" : ""}, best fit first. The same coastline lies under the volume.</p>`;
+  } else if (n.href) {
+    h += `<p>${esc(n.why)}</p><div class="links"><a href="${esc(n.href)}" target="_blank" rel="noopener">Open the record</a></div>`;
+  } else if (n.why) {
+    h += `<p>${esc(n.why)}</p>`;
+  } else if (n.refs) {
+    if (n.quote) h += `<p class="sub">“${esc(n.quote)}”${n.small ? ` · ${esc(n.small)}` : ""}</p>`;
+    else h += `<p class="sub">${n.refs.length} verse${n.refs.length > 1 ? "s" : ""}${n.entity ? ` naming both ${esc(n.label)} and ${esc(p.name)}` : ""}</p>`;
+    if (n.entity && PLACE[n.entity]) h += `<button class="btn" data-root="${esc(n.entity)}">Centre the volume on ${esc(n.label)}</button>`;
+    h += versesHtml(n.refs);
+  } else if (n.kids) {
+    if (n.searchNote) h += `<p class="sub">${esc(n.searchNote)}</p>`;
+    h += `<div class="stats">` + n.kids.map((k, i) => `<button data-kid="${i}"><span class="pill" style="color:var(--${k.basis})">${esc(BASIS[k.basis].label)}</span>${esc(k.label)}</button><span class="n">${k.count ?? ""}</span>`).join("") + `</div>`;
+    if (n.all && n.all.length > n.kids.length) h += `<p class="note">${n.all.length} in all; the volume shows the first ${n.kids.length}.</p>` + versesHtml([...new Set(n.all.flatMap(k => k.refs))]);
+  }
+  P.innerHTML = h;
+  P.scrollTop = 0;
+  P.onclick = e => {
+    const b = e.target.closest("[data-kid],[data-root],[data-more],[data-img]");
+    if (!b) return;
+    if (b.dataset.kid) select(n.kids[+b.dataset.kid]);
+    else if (b.dataset.root) setRoot(b.dataset.root);
+    else if (b.dataset.more) b.parentElement.outerHTML = versesHtml(n.refs || [...new Set(n.all.flatMap(k => k.refs))], 1e6);
+    else if (b.dataset.img) { $("#imgview").innerHTML = imgHtml(n.imgs[+b.dataset.img]); $("#imgview").scrollIntoView({behavior: REDUCED ? "auto" : "smooth"}); }
+  };
+}
+
+/* ------------------------------------------------------------------ start */
+function legend() {
+  $("#legend").innerHTML = Object.entries(BASIS).map(([k, b]) => `<span><i class="${b.dash ? "dash" : ""}" style="border-color:var(--${k})"></i>${esc(b.label)}</span>`).join("");
+}
+function loop() {
+  requestAnimationFrame(loop);
+  if (tween) {
+    controls.target.lerp(tween.goalT, 0.09); camera.position.lerp(tween.goalP, 0.09);
+    if (camera.position.distanceTo(tween.goalP) < 0.5) tween = null;
+  }
+  controls.update();
+  renderer.render(scene, camera); labels.render(scene, camera);
+}
+Promise.all([fetch("data.json").then(r => r.json()), fetch("land.json").then(r => r.json())]).then(([d, land]) => {
+  D = d; LAND = land;
+  for (const b of D.books) BOOK[b.osis] = b;
+  for (const p of D.places) PLACE[p.id] = p;
+  $("#pick").innerHTML = D.places.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.verses.length ? ` · ${p.verses.length} verses` : ""}</option>`).join("");
+  $("#pick").addEventListener("change", e => setRoot(e.target.value));
+  addEventListener("hashchange", () => { const h = location.hash.slice(1); if (PLACE[h] && h !== root.place.id) setRoot(h); });
+  legend(); resize();
+  setRoot(PLACE[location.hash.slice(1)] ? location.hash.slice(1) : "antioch-of-syria");
+  loop();
+}).catch(e => { $("#panel").innerHTML = `<h2>The data did not load</h2><p>${esc(e.message)}. Build it with <code>python build/make_volume.py</code> and serve the folder over http.</p>`; });
+</script>
+</body>
+</html>
