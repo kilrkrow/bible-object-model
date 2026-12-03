@@ -244,3 +244,19 @@ def test_graph_viewer_is_offline_and_complete(db):
     assert set(data["types"]) == {r[0] for r in db.execute("SELECT type FROM edge_types")}
     ids = {n["id"] for n in data["nodes"]}
     assert all(e["from"] in ids and e["to"] in ids for e in data["edges"])
+
+
+def test_viewer_groups_come_from_edge_type_categories(db):
+    # every type has a category, and the graph's filter groups are built from them, in the file's order
+    assert db.execute("SELECT count(*) FROM edge_types WHERE category IS NULL OR category = ''").fetchone()[0] == 0
+    page = (ROOT / "dist/graph/index.html").read_text(encoding="utf-8")
+    groups = json.loads(re.search(r"const D = (.*);\n", page).group(1))["groups"]
+    rows = db.execute("SELECT category, type FROM edge_types ORDER BY pos").fetchall()
+    expected = {}
+    for c, t in rows:
+        expected.setdefault(c, []).append(t)
+    assert [tuple(g) for g in groups] == [(c, ts) for c, ts in expected.items()]
+    # the groups the viewer had when they were written in code (before the category column)
+    assert [g for g, _ in groups] == ["Family", "Travel and letters", "Speaking", "Acts done to people"]
+    assert groups[0][1] == ["parent_of", "descendant_of", "spouse_of", "sibling_of", "kin_of"]
+    assert "Other" not in [g for g, _ in groups]

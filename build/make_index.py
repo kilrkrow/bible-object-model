@@ -50,7 +50,7 @@ def index_data(book="Acts", db_path=CORE):
     edges = [e for e in q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, basis FROM edges')
              if e["subject"] in entries or e["object"] in entries]
     edges.sort(key=lambda e: (ref_order(e["ref"]), e["start"], e["id"]))
-    types = q("SELECT type, inverse, accessor, inverse_accessor, description FROM edge_types ORDER BY type")
+    types = q("SELECT type, inverse, accessor, inverse_accessor, category, description FROM edge_types ORDER BY type")
     return {
         "schema": SCHEMA,
         "source": {"dataHash": b.info().get("content_sha256", ""), "translation": "KJV", "licence": "CC BY 4.0",
@@ -58,7 +58,7 @@ def index_data(book="Acts", db_path=CORE):
         "book": book,
         "entries": ordered,
         "edges": edges,
-        "edgeTypes": [{k: t[k] or "" for k in ("type", "inverse", "accessor", "inverse_accessor", "description")}
+        "edgeTypes": [{k: t[k] or "" for k in ("type", "inverse", "accessor", "inverse_accessor", "category", "description")}
                       for t in types],
     }
 
