@@ -216,6 +216,7 @@ PAGE_SRC = (ROOT / "build/make_reader.py").read_text(encoding="utf-8")
     "Back to reading",          # drill-down returns to the verse it came from
     "Read in context",          # a verse opens in its chapter
     'data-t="search"', 'data-t="person"', 'data-t="place"', 'data-t="other"', 'data-t="roots"',  # the rail
+    'data-t="features"', "Reader features", "body.no-vnum .text sup{display:none}",  # switches while reading
     "Search everything",
     "Dashed tiles are held for layers not built yet.",  # the front page reserves room for later layers
     "?t=",                      # a front-page tile is linkable
@@ -240,3 +241,32 @@ def test_reader_script_parses():
     r = subprocess.run([node, "-e", "new Function(require('fs').readFileSync(0, 'utf8'))"], input=js,
                        capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
+
+
+def test_love_lens_follows_the_greek_in_john_21(data):
+    """The Words for love lens: John 21:15-17, agapaō twice then phileō, and Peter's phileō each time."""
+    lens = data["lenses"]["love-words"]
+    words = lambda ref: [(data["verses"][ref][a:b], s) for a, b, s in lens["hits"][ref]]
+    assert words("John.21.15") == [("lovest", "G0025"), ("love", "G5368")]
+    assert words("John.21.16") == [("lovest", "G0025"), ("love", "G5368")]
+    assert words("John.21.17") == [("lovest", "G5368"), ("Lovest", "G5368"), ("love", "G5368")]
+    assert lens["words"]["G0025"]["translit"] == "agapaō" and lens["words"]["G5368"]["group"] == "philos"
+
+
+def test_love_lens_marks_one_english_word_per_greek_word_in_john(data, db):
+    lens = data["lenses"]["love-words"]
+    marked = Counter(s for ref, hs in lens["hits"].items() if ref.startswith("John.") for _, _, s in hs)
+    greek = Counter(s[:5] for ref, s in db.execute("SELECT ref, strong FROM greek_words WHERE ref LIKE 'John.%'")
+                    if s[:5] in lens["words"])
+    assert marked == greek and marked["G0025"] == 37
+    # no love word in John's KJV is left unmarked
+    for ref, text in data["verses"].items():
+        if ref.startswith("John."):
+            for m in re.finditer(r"\b(lov\w*|belov\w*|charity)\b", text, re.I):
+                assert any(a <= m.start() < b for a, b, _ in lens["hits"].get(ref, [])), (ref, m.group(0))
+
+
+def test_john_is_readable_for_the_lens_but_not_indexed(data):
+    john = next(b for b in data["books"] if b["osis"] == "John")
+    assert john["readable"] and not john["indexed"]
+    assert sum(1 for r in data["verses"] if r.startswith("John.")) == john["verses"] == 879
