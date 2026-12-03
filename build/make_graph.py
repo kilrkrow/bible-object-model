@@ -17,13 +17,6 @@ sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
 
 KIND_SHAPE = {"person": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
-GROUPS = [  # how the filter panel groups types; any type not listed lands in "Other"
-    ("Family", ["parent_of", "descendant_of", "spouse_of", "sibling_of", "kin_of"]),
-    ("Travel and letters", ["visited", "wrote_to"]),
-    ("Speaking", ["preached", "spoke", "defended", "prayed"]),
-    ("Acts done to people", ["killed", "imprisoned", "healed", "raised", "baptized", "taught", "chose", "replaced",
-                             "heard_by", "appealed_to"]),
-]
 
 
 def colour(i, n):
@@ -70,6 +63,15 @@ def search_decision(ranked, limit=8):
     return {"pick": [n["id"] for _, n in ranked[:limit]]}
 
 
+def type_groups(types):
+    """The filter panel's groups, from each type's `category` in curation/edge_types.csv. Categories and the
+    types inside them keep the file's row order."""
+    groups = {}
+    for t in sorted(types, key=lambda t: t["pos"]):
+        groups.setdefault(t["category"], []).append(t["type"])
+    return list(groups.items())
+
+
 def graph_data():
     b = Bible.open(use_layer=False)
     types = b.edge_types()
@@ -89,9 +91,7 @@ def graph_data():
                       "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
                       "start": e["start"], "end": e["end"],
                       "color": tcol[e["type"]]})
-    listed = {t for _, ts in GROUPS for t in ts}
-    groups = [(g, [t for t in ts if t in tcol]) for g, ts in GROUPS] + [("Other", [t for t in names if t not in listed])]
-    groups = [(g, ts) for g, ts in groups if ts]
+    groups = type_groups(types)
     data = {"nodes": nodes, "edges": links, "types": {t["type"]: {"color": tcol[t["type"]], "count": t["count"],
                                                                   "inverse": t["inverse"] or t["type"],
                                                                   "description": t["description"]} for t in types},

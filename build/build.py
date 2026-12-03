@@ -144,6 +144,11 @@ def era(desc):
 
 
 # --------------------------------------------------------------------- OpenBible
+# OpenBible's linked_data keys for outside identifiers we carry on to each place
+OPENBIBLE_LINKS = (("s7cc8b2", "wikidata", "https://www.wikidata.org/wiki/{}"),
+                   ("s2428ed", "pleiades", "https://pleiades.stoa.org/places/{}"))
+
+
 def load_openbible(src):
     by_tipnr = {}
     for line in (src / "openbible/data/ancient.jsonl").read_text(encoding="utf-8").splitlines():
@@ -160,8 +165,13 @@ def load_openbible(src):
                 label = re.sub(r"<[^>]+>", "", r.get("description") or ident.get("description") or "")
                 cands.append((score, lat, lon, label, r.get("lonlat_type", "")))
         cands.sort(key=lambda x: (-x[0], x[3], x[1], x[2]))
+        links = {}
+        for key, scheme, url in OPENBIBLE_LINKS:
+            v = (d.get("linked_data") or {}).get(key) or {}
+            if v.get("id"):
+                links[scheme] = (v["id"], v.get("url") or url.format(v["id"]))
         rec = {"openbible_id": d["id"], "friendly": d.get("friendly_id", ""), "cands": cands,
-               "shared": len(tips) > 1, "how": "tipnr key"}
+               "shared": len(tips) > 1, "how": "tipnr key", "links": links}
         for tip in tips:
             by_tipnr.setdefault(tip, rec)
         by_tipnr.setdefault("name:" + rec["friendly"].lower(), dict(rec, how="name"))
@@ -188,6 +198,8 @@ CREATE TABLE mentions(entity_id TEXT NOT NULL, ref TEXT NOT NULL, pos INT NOT NU
   basis TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(entity_id, ref, pos));
 CREATE TABLE place_sites(entity_id TEXT, rank INT, lat REAL, lon REAL, confidence REAL, label TEXT, geometry TEXT,
   openbible_id TEXT, source TEXT, PRIMARY KEY(entity_id, rank));
+CREATE TABLE place_links(entity_id TEXT, scheme TEXT, value TEXT NOT NULL, url TEXT NOT NULL, source TEXT NOT NULL,
+  PRIMARY KEY(entity_id, scheme));
 CREATE TABLE relations(subject TEXT NOT NULL, predicate TEXT NOT NULL, object TEXT NOT NULL, ref TEXT NOT NULL,
   quote TEXT NOT NULL, note TEXT, source TEXT NOT NULL, PRIMARY KEY(subject, predicate, object, ref));
 CREATE TABLE itinerary(person_id TEXT, seq INT, place_id TEXT NOT NULL, ref TEXT NOT NULL, leg TEXT, quote TEXT NOT NULL,
@@ -434,6 +446,9 @@ def build_core(src, out):
                     db.execute("INSERT INTO place_sites VALUES(?,?,?,?,?,?,?,?,?)",
                                (e["id"], rank, round(lat, 6), round(lon, 6), round(score / 1000.0, 3), label,
                                 gtype, g["openbible_id"], "openbible" if g["how"] == "tipnr key" else "openbible (matched by name)"))
+                for scheme, (value, url) in sorted(g["links"].items()):
+                    db.execute("INSERT INTO place_links VALUES(?,?,?,?,?)",
+                               (e["id"], scheme, value, url, "openbible linked_data " + g["openbible_id"]))
     for (eid, ref, occ), (surface, basis, source) in sorted(mentions.items()):
         if vtext[ref][occ:occ + len(surface)] != surface:
             sys.exit(f"mention {eid} {ref}: '{surface}' is not at position {occ} of the verse")
