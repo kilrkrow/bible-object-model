@@ -1,0 +1,57 @@
+# Ruth (KJV) as a laid-out edition: the layout, written as pgDoc rules.
+#
+# Source: dist/edition/ruth/ruth-kjv-source.docx (the KJV as plainly published, made by build/make_edition.py).
+# Template: ruth-template.docx, beside this file once built. build/make_edition.py copies these rules to
+# dist/edition/ruth/ruth.pgrules.yaml and adds the name rules it generates from the index of Ruth.
+#
+# Block rules: tried in order, the first match wins. Span rules (then: { span: ... }) all apply, earlier first.
+# Our own layout. It follows no other edition's rules, palette or categories.
+pgrules: 1
+name: ruth-kjv-edition
+appliesTo:
+  sourceType: docx
+  template: ruth-template.docx
+
+rules:
+  - id: book-title
+    when: { sourceStyle: Title }
+    then: BookTitle
+
+  - id: chapter
+    note: Each chapter is a section; pgDoc writes the section name as Heading1, the template's chapter opening.
+    when: { sourceStyle: Heading1 }
+    then: { section: true }
+
+  - id: colophon
+    when: { headingPathContains: About this edition }
+    then: Colophon
+
+  - id: genealogy
+    note: >-
+      A paragraph that says "begat" three times or more is a list of generations (Ruth 4:18-22), set off from the
+      story. One generation per line needs pgDoc's split action, which is a prototype and not in pgDoc yet:
+      build/make_edition.py --split swaps in the second "then" below.
+    when: { text: { regex: '(begat\b.*){3}' } }
+    then: GenealogyList
+    # split: then: { style: GenealogyList, split: { before: '(?:\d+ )?(?:[Aa]nd )?\w+ begat\b', style: GenealogyItem } }
+
+  - id: chapter-opening
+    note: The first paragraph of a chapter is not indented.
+    when: { after: { rule: chapter } }
+    then: ProseOpening
+
+  - id: prose
+    when: { sourceStyle: Normal }
+    then: Prose
+
+  # --- characters ---
+
+  - id: verse-number
+    note: The KJV text has no digits of its own, so every number in a chapter is a verse number.
+    when: { headingPathContains: Chapter }
+    then: { span: { style: VerseNum, regex: '\d+' } }
+
+  - id: lord-small-capitals
+    note: LORD (the divine name) in small capitals, as KJV printings set it. The L stays full size.
+    when: { headingPathContains: Chapter }
+    then: { span: { style: DivineNameSmall, regex: '\bL(?<span>ORD)\b' } }
