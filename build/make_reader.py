@@ -37,7 +37,8 @@ from bibleobj.books import OSIS  # noqa: E402
 from bibleobj.graph import ref_order  # noqa: E402
 
 CORE = ROOT / "dist/acts-core.sqlite"
-LIST_KINDS = ("person", "place")  # the two lists; other kinds (groups, titles, deities...) go in a third, folded
+LIST_KINDS = ("person", "place")
+LIST_OF = {"person": "person", "unnamed": "person", "place": "place"}  # unnamed people (curation/unnamed.csv) list with people  # the two lists; other kinds (groups, titles, deities...) go in a third, folded
 
 
 def pretty_book(name):
@@ -141,7 +142,7 @@ def reader_data(db_path=CORE):
 
     mentions = sorted(q("SELECT entity_id, ref, pos, surface FROM mentions"),
                       key=lambda m: (ref_order(m["ref"]), m["pos"], m["entity_id"]))
-    edges = q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, note, basis FROM edges ORDER BY id')
+    edges = q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, note, basis, tier FROM edges ORDER BY id')
     in_graph = {e["subject"] for e in edges} | {e["object"] for e in edges}
     ids = sorted({m["entity_id"] for m in mentions} | in_graph)
     rows = {r["id"]: r for r in q("SELECT id, kind, label, brief FROM entities")}
@@ -157,8 +158,8 @@ def reader_data(db_path=CORE):
     for bk in indexed:
         counts = Counter(m["entity_id"] for m in mentions if m["ref"].split(".")[0] == bk)
         order = sorted(counts, key=lambda i: (entities[i]["label"].lower(), i))
-        lists = {k: [[i, counts[i]] for i in order if entities[i]["kind"] == k] for k in LIST_KINDS}
-        lists["other"] = [[i, counts[i]] for i in order if entities[i]["kind"] not in LIST_KINDS]
+        lists = {k: [[i, counts[i]] for i in order if LIST_OF.get(entities[i]["kind"]) == k] for k in LIST_KINDS}
+        lists["other"] = [[i, counts[i]] for i in order if entities[i]["kind"] not in LIST_OF]
         book_lists[bk] = lists
 
     # Readable books: the indexed ones, and the books with the Greek layer (John), whose text a lens can mark.
@@ -534,20 +535,25 @@ function verseHtml(ref, focus, hl, rs) {
   return out;
 }
 
+// Drafted relationships (proposed by a model, not yet reviewed) are hidden until the reader asks for them.
+let showDrafted = false;
 function relRows(id, focus) {
   const groups = new Map();
+  const drafted = D.edges.filter(e => e.tier === 'drafted' && (e.subject === id || e.object === id)).length;
   for (const e of D.edges) {
     if (e.subject !== id && e.object !== id) continue;
+    if (e.tier === 'drafted' && !showDrafted) continue;
     const out = e.subject === id, T = D.types[e.type] || {};
     const name = (out ? T.accessor : T.inverse_accessor) || e.type;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push({e, other: out ? e.object : e.subject});
   }
-  return [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, xs]) =>
+  const toggle = drafted ? `<p class="small"><label><input type="checkbox" class="show-drafted"${showDrafted ? ' checked' : ''}> Show ${drafted} drafted relationship${drafted === 1 ? '' : 's'} (proposed by a model, not yet reviewed)</label></p>` : '';
+  return toggle + [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, xs]) =>
     `<h2>${esc(name.replace(/_/g, ' '))} (${xs.length})</h2>` + xs.map(({e, other}) =>
       `<div class="rel"><span class="t">${esc(name.replace(/_/g, ' '))}</span> <a href="#entity/${esc(other)}">${esc(label(other))}</a> · `
       + `<a href="${verseLink(e.ref, focus, e.start + '-' + e.end)}">${pretty(e.ref)}</a>${e.seq ? ` · stop ${e.seq}` : ''}`
-      + `<q>${esc(e.quote)}</q>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}${e.basis && e.basis !== 'stated in the verse' ? `<span class="small">${esc(e.basis)}</span>` : ''}</div>`).join('')).join('');
+      + `<q>${esc(e.quote)}</q>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}${e.basis && e.basis !== 'stated in the verse' ? `<span class="small">${esc(e.basis)}${e.tier === 'drafted' ? ' · not yet reviewed' : ''}</span>` : ''}</div>`).join('')).join('');
 }
 
 function entityCard(id, ref) {
@@ -785,6 +791,11 @@ const credit = document.createElement('footer');
 credit.className = 'small';
 credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', () => { render(); document.getElementById('main').appendChild(credit); });
+document.getElementById('main').addEventListener('change', ev => {
+  if (!ev.target.classList.contains('show-drafted')) return;
+  showDrafted = ev.target.checked; const y = document.getElementById('main').scrollTop;
+  render(); document.getElementById('main').appendChild(credit); document.getElementById('main').scrollTop = y;
+});
 applyFeatures(); render(); document.getElementById('main').appendChild(credit);
 </script></body></html>
 """

@@ -26,8 +26,8 @@ recipients of Paul's letters); Greek and speakers for Acts and John. A book is i
 | `bibleobj/` | Python library (`from bibleobj import Bible`). |
 | `mcp_server/server.py` | MCP server with 21 tools, including a read-only raw SQL tool. |
 | `build/` | `make_all.py` runs everything: fetch pinned sources, build, maps, vault, graph viewer, reader, index export, place volume, the inputs for the Ruth edition (`make_edition.py`). |
-| `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. |
-| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_index_export.py` (`index-acts.json`), `test_graph_search.py` (the graph search box), `test_ruth.py` (Ruth's names, corrections and genealogy), `test_volume.py` (the place volume and `place_links`) and `test_edition.py` (the Ruth edition's source, template and name rules). `python -m pytest -q tests/` |
+| `curation/` | Hand decisions, each with a reason. `edge_types.csv` is the open list of relationship types. `unnamed.csv` holds people the text describes but does not name (one id per account, such as `lame-man-acts-3-2`), `parallels.csv` links two accounts of one unnamed person (`same_as`), and `drafts/` holds model-drafted edges, one file per book (see `drafts/README.md`). |
+| `tests/` | `test_gates.py` (the ten first-pass gates), `test_layers.py` (the new layers), `test_reader.py` (the book companion's data), `test_index_export.py` (`index-acts.json`), `test_graph_search.py` (the graph search box), `test_ruth.py` (Ruth's names, corrections and genealogy), `test_volume.py` (the place volume and `place_links`), `test_drafts.py` (unnamed people, parallels, drafted edges and their checks) and `test_edition.py` (the Ruth edition's source, template and name rules). `python -m pytest -q tests/` |
 | `reports/` | Gate results, samples checked by Claude (links, word alignment, speakers), every name in Ruth checked by Claude (`ruth-review.md`), the five MCP questions. |
 | `docs/use-cases.md` | Use cases recorded for later, including "principles as code". |
 
@@ -71,7 +71,9 @@ b.lemma_usage("G5368")                  # where phileō occurs and how the KJV r
 b.speaker_lemma_crosstab(["agapaō", "phileō"])  # who says which, in John and Acts
 b.who_speaks("Acts 2:14-16")
 
-b.edges(type="wrote_to")                # raw edges: subject, type, object, ref, start, end, quote
+b.edges(type="wrote_to")                # raw edges: subject, type, object, ref, start, end, quote, basis, tier
+b.edges(tier="curated")                 # leave out drafted (model-proposed, unreviewed) edges
+b.peter.healed.curated()                # members only a curated edge supports
 b.sql("SELECT type, count(*) FROM edges GROUP BY type")   # one read-only SELECT
 ```
 
@@ -108,7 +110,7 @@ The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `
 |---|---|
 | `verses`, `books`, `chapters` | All 66 books of the KJV (31,102 verses). |
 | `entities`, `aliases`, `mentions` | People, places, groups and speeches; every name occurrence in Acts and Ruth with its exact position. |
-| `edges`, `edge_types` | The typed relationship graph. Each edge: subject, type, object, ref, character span, quote, basis. |
+| `edges`, `edge_types` | The typed relationship graph. Each edge: subject, type, object, ref, character span, quote, basis, and tier: `curated` (checked by hand), `pattern` (written by a script from a fixed shape such as "X begat Y") or `drafted` (proposed by a model, passed every build check, not yet reviewed). |
 | `relations`, `itinerary` | Views over `edges` with the first pass's column names (family links; Paul's route). |
 | `speeches`, `utterances` | Who speaks which characters of which verse in Acts and John, each span with a basis. |
 | `tokens`, `greek_words`, `lexicon`, `alignments` | KJV words, the Greek (Textus Receptus readings), lemmas, and which Greek word each KJV word translates. |
@@ -120,12 +122,14 @@ The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `
 Every row says which it is.
 
 - **Checked:** the text; relationships (each quote is verified against its verse at build time); speech boundaries in `curation/speeches.csv`; Jesus's words (from a red-letter edition).
+- **Drafted by a model:** edges with tier `drafted` (`curation/drafts/`). They pass the same checks as curated edges, and both ends must be named in the verse (or one end is a pronoun whose antecedent is named there or in the verse before, basis `drafted+pronoun`). The graph draws them dashed; the graph and the reader hide them until you ask; `b.edges(tier="curated")` and the MCP tools' `tier` leave them out. None ship yet.
 - **Drafted by machine:** the KJV-to-Greek alignment (39 of 40 right in a sample checked by Claude, `reports/alignment-sample.md`) and speakers with basis `drafted` (23 of 24 named speakers right; most drafted spans are left without a speaker rather than guessed, `reports/speaker-sample.md`).
 
 ## Rules the data keeps
 
 - One occurrence of a name is one individual. Where a verse names two people called James, each occurrence is assigned one at a time, with a reason (`curation/occurrence_choices.csv`) and the build refuses to run if any word is claimed twice.
 - Every relationship carries an exact quote from its verse and its character span; the build checks both.
+- A person the text does not name gets an `unnamed` id per account, labelled with a lowercase description from the text, never an invented name. Its mentions are the exact describing phrase, which never shares a word with a name. Two accounts of the same person are linked by a `same_as` claim with a reason, not merged.
 - One speaker per character: when Peter quotes Jesus (Acts 11:16), the quoted words stay Jesus's and are marked "quoted by peter".
 - Dates: Acts states none, so birth and death are claims marked "not stated". A chronology's dates can appear only as a labelled view from the optional layer. A test scans every query result for bare years.
 - "Contemporaries" means named in the same verse and placed in New Testament times by TIPNR. It does not claim the two met.

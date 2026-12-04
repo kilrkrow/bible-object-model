@@ -21,6 +21,9 @@ from collections import Counter, defaultdict
 from .books import BOOK_INDEX
 
 
+TIERS = ("curated", "pattern", "drafted")
+
+
 def ref_order(ref):
     b, c, v = ref.split(".")
     return BOOK_INDEX.get(b, 99), int(c), int(v)
@@ -54,8 +57,8 @@ class Entity:
         types, direction = acc[name]
         return self._b.related(self.id, types, direction)
 
-    def edges(self, type=None):
-        out = self._b.edges(subject=self.id, type=type) + self._b.edges(object=self.id, type=type)
+    def edges(self, type=None, tier=None):
+        out = self._b.edges(subject=self.id, type=type, tier=tier) + self._b.edges(object=self.id, type=type, tier=tier)
         return sorted(out, key=lambda e: (ref_order(e["ref"]), e["type"]))
 
     def info(self):
@@ -85,6 +88,14 @@ class EntitySet:
     def __bool__(self):
         return bool(self.evidence)
 
+    def curated(self):
+        """Only the members that a curated edge supports (drops those resting on drafted or pattern edges alone)."""
+        return self.only("curated")
+
+    def only(self, *tiers):
+        ev = {k: [e for e in v if e["tier"] in tiers] for k, v in self.evidence.items()}
+        return EntitySet(self._b, {k: v for k, v in ev.items() if v})
+
     def __sub__(self, other):
         return EntitySet(self._b, {k: v for k, v in self.evidence.items() if k not in other.evidence})
 
@@ -107,7 +118,8 @@ class EntitySet:
         for i in self.ids:
             e = self._b._entity_row(i)
             out.append({"id": i, "label": e["label"], "kind": e["kind"],
-                        "evidence": [{"type": x["type"], "ref": x["ref"], "quote": x["quote"]} for x in self.evidence[i]]})
+                        "evidence": [{"type": x["type"], "ref": x["ref"], "quote": x["quote"], "tier": x["tier"]}
+                                     for x in self.evidence[i]]})
         return out
 
 
@@ -139,8 +151,20 @@ class GraphMixin:
             r["count"] = counts.get(r["type"], 0)
         return rows
 
-    def edges(self, subject=None, type=None, object=None, ref=None, limit=None):
+    def edges(self, subject=None, type=None, object=None, ref=None, limit=None, tier=None):
+        """Raw edges. `tier` keeps only `curated`, `pattern` or `drafted` edges (a name or a list of them).
+
+        Drafted edges (basis `drafted` or `drafted+pronoun`, from curation/drafts/) passed every build check but no
+        person has promoted them yet; the graph and the reader hide them by default.
+        """
         where, args = [], []
+        if tier:
+            tiers = [tier] if isinstance(tier, str) else list(tier)
+            unknown = set(tiers) - set(TIERS)
+            if unknown:
+                raise ValueError(f"unknown tier {sorted(unknown)}; use {', '.join(TIERS)}")
+            where.append("tier IN (" + ",".join("?" * len(tiers)) + ")")
+            args += tiers
         for col, val in (("subject", subject), ("object", object), ("ref", ref)):
             if val:
                 where.append(f"{col}=?")
@@ -151,22 +175,22 @@ class GraphMixin:
             types = sorted({t for x in types for t in (acc[x][0] if x in acc else (x,))})
             where.append("type IN (" + ",".join("?" * len(types)) + ")")
             args += types
-        sql = 'SELECT id, subject, type, object, ref, start, "end", quote, seq, attrs, basis, source, note FROM edges'
+        sql = 'SELECT id, subject, type, object, ref, start, "end", quote, seq, attrs, basis, tier, source, note FROM edges'
         rows = self._q(sql + (" WHERE " + " AND ".join(where) if where else ""), *args)
         for r in rows:
             r["attrs"] = json.loads(r["attrs"]) if r["attrs"] else {}
         rows.sort(key=lambda r: (r["type"], r["subject"], r["seq"] or 0, ref_order(r["ref"]), r["object"]))
         return rows[:limit] if limit else rows
 
-    def related(self, eid, types, direction="out"):
+    def related(self, eid, types, direction="out", tier=None):
         self._entity_row(eid)
         ev = defaultdict(list)
         for t in types:
             if direction in ("out", "both"):
-                for e in self.edges(subject=eid, type=t):
+                for e in self.edges(subject=eid, type=t, tier=tier):
                     ev[e["object"]].append(e)
             if direction in ("in", "both"):
-                for e in self.edges(object=eid, type=t):
+                for e in self.edges(object=eid, type=t, tier=tier):
                     ev[e["subject"]].append(e)
         ev.pop(eid, None)
         return EntitySet(self, ev)

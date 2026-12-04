@@ -14,7 +14,9 @@ def draw(db_path=ROOT / "dist/acts-core.sqlite"):
     rnd = random.Random(SEED)
     lab = dict(db.execute("SELECT id, label FROM entities"))
     text = dict(db.execute("SELECT ref, text FROM verses"))
-    men = db.execute("SELECT entity_id, ref, pos, surface FROM mentions ORDER BY entity_id, ref, pos").fetchall()
+    # name mentions only: an unnamed person's descriptive phrase (basis description-in-verse) is not a name link
+    men = db.execute("SELECT entity_id, ref, pos, surface FROM mentions WHERE basis != 'description-in-verse' "
+                     "ORDER BY entity_id, ref, pos").fetchall()
     iti = db.execute("SELECT person_id, seq, place_id, ref, quote FROM itinerary ORDER BY person_id, seq").fetchall()
     rel = db.execute("SELECT subject, predicate, object, ref, quote FROM relations ORDER BY subject, predicate, object").fetchall()
     out = []

@@ -143,6 +143,11 @@ def era(desc):
     return ""
 
 
+def book_era(osis):
+    from bibleobj.books import BOOKS
+    return "NT" if [o for _, o in BOOKS].index(osis) >= 39 else "OT"
+
+
 # --------------------------------------------------------------------- OpenBible
 # OpenBible's linked_data keys for outside identifiers we carry on to each place
 OPENBIBLE_LINKS = (("s7cc8b2", "wikidata", "https://www.wikidata.org/wiki/{}"),
@@ -380,6 +385,28 @@ def build_core(src, out):
     for k in drop:
         del mentions[k]
 
+    # unnamed people (curation/unnamed.csv): one id per account, each mention the exact phrase in its verse.
+    # A phrase may not share a word with a name: "Simon's wife's mother" is `wife's mother` beside Simon's mention.
+    import drafts
+    order = {ref: n for n, (ref, *_rest) in enumerate(kjv)}
+    un_ents, un_ments, un_problems = drafts.unnamed_entities(
+        read_csv(ROOT / "curation/unnamed.csv"), vtext, order, [o for o, _ in INDEXED_BOOKS])
+    named = [(eid, ref, p_, s_) for (eid, ref, p_), (s_, _, _) in mentions.items()]
+    for eid, ref, s_, other in drafts.overlapping(un_ments, named):
+        un_problems.append(f"unnamed {eid} at {ref}: phrase {s_!r} shares a word with the mention of {other}")
+    for eid, ref, s_, other in drafts.overlapping(un_ments, un_ments):
+        if other != eid:
+            un_problems.append(f"unnamed {eid} at {ref}: phrase {s_!r} overlaps unnamed {other}")
+    if un_problems:
+        sys.exit("unnamed problems:\n  " + "\n  ".join(un_problems))
+    for x in un_ents.values():
+        tip.append({"tipnr_key": "", "ustrong": "", "category": "curated", "kind": "unnamed", "name": x["label"],
+                    "description": x["brief"], "gender": "", "brief": x["brief"], "id": x["id"], "label": x["label"],
+                    "forms": [], "cands": [], "group_of": "", "refs": [], "curated_refs": [],
+                    "era_book": x["book"]})
+    for eid, ref, p_, s_ in un_ments:
+        mentions[(eid, ref, p_)] = (s_, "description-in-verse", "curation")
+
     if out.exists():
         out.unlink()
     db = sqlite3.connect(out)
@@ -431,7 +458,7 @@ def build_core(src, out):
             continue
         db.execute("INSERT INTO entities VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                    (e["id"], e["kind"], e["name"], e["label"], e["description"], e["brief"], e["gender"],
-                    era(e["description"]), e["tipnr_key"], e["ustrong"], e.get("group_of", ""),
+                    book_era(e["era_book"]) if e.get("era_book") else era(e["description"]), e["tipnr_key"], e["ustrong"], e.get("group_of", ""),
                     "tipnr" if e["tipnr_key"] else "curation"))
         for f in sorted(set(e["cands"]) | set(e.get("gforms", []))):
             db.execute("INSERT OR IGNORE INTO aliases VALUES(?,?)", (e["id"], f))

@@ -57,7 +57,8 @@ def test_positions_match_verse_text(data, text):
 
 def test_counts_equal_mentions(data):
     db = sqlite3.connect(CORE)
-    want = Counter(dict(db.execute("SELECT entity_id, count(*) FROM mentions WHERE ref LIKE 'Acts.%' GROUP BY entity_id")))
+    want = Counter(dict(db.execute("SELECT entity_id, count(*) FROM mentions WHERE ref LIKE 'Acts.%' "
+                                    "AND entity_id NOT IN (SELECT id FROM entities WHERE kind='unnamed') GROUP BY entity_id")))
     assert Counter({e["id"]: len(e["mentions"]) for e in data["entries"]}) == want
     # every edge touching an entity named in Acts (Ruth's family edges, say, are in only when one end is named in Acts)
     touching = db.execute("SELECT count(*) FROM edges WHERE subject IN (SELECT entity_id FROM mentions WHERE ref LIKE 'Acts.%') "

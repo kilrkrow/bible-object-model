@@ -13,6 +13,7 @@ Layers written here
 import json, math, re, sys, unicodedata
 from collections import Counter, defaultdict
 
+import drafts
 from redletter import parse_osis, carry_spans
 
 TOKEN_BOOKS = ("John", "Acts")
@@ -295,7 +296,7 @@ CREATE TABLE edge_types(type TEXT PRIMARY KEY, inverse TEXT, accessor TEXT, inve
   subject_kinds TEXT, object_kinds TEXT, description TEXT, category TEXT NOT NULL, pos INT NOT NULL);
 CREATE TABLE edges(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, type TEXT NOT NULL, object TEXT NOT NULL,
   ref TEXT NOT NULL, start INT NOT NULL, "end" INT NOT NULL, quote TEXT NOT NULL, seq INT, attrs TEXT,
-  basis TEXT NOT NULL, source TEXT NOT NULL, note TEXT);
+  basis TEXT NOT NULL, tier TEXT NOT NULL, source TEXT NOT NULL, note TEXT);
 CREATE INDEX edges_s ON edges(subject, type);
 CREATE INDEX edges_o ON edges(object, type);
 CREATE TABLE tokens(ref TEXT, idx INT, start INT, "end" INT, text TEXT, stem TEXT, PRIMARY KEY(ref, idx));
@@ -374,17 +375,49 @@ def build(db, src, root, read_csv):
             problems.append(f"edge {s} {t} {o}: quote not in {ref}: {quote!r}")
             return
         edges.append((s, t, o, ref, a, b, quote, seq, json.dumps(attrs, sort_keys=True) if attrs else None,
-                      basis, source, note or ""))
+                      basis, drafts.tier(basis), source, note or ""))
 
     # existing family links and Paul's itinerary move into the edge table
     for s, p, o, ref, q, note, source in db.execute("SELECT * FROM relations ORDER BY subject, predicate, object, ref"):
         add_edge(s, p, o, ref, q, "stated in the verse", source, note)
     for pid, seq, place, ref, leg, q, source in db.execute("SELECT * FROM itinerary ORDER BY person_id, seq"):
         add_edge(pid, "visited", place, ref, q, "stated in the verse", source, seq=seq, attrs={"leg": leg})
-    for r in sorted(read_csv(root / "curation/edges.csv"), key=lambda r: (r["subject"], r["type"], r["object"], r["ref"])):
-        # basis: empty means the verse states it; otherwise how it was worked out (e.g. "inferred from Ruth 1:4 and 4:10")
-        add_edge(r["subject"], r["type"], r["object"], r["ref"], r["quote"], (r.get("basis") or "").strip() or "stated in the verse",
-                 "curation", r["note"])
+    curated_rows = read_csv(root / "curation/edges.csv")
+    mset = set(db.execute("SELECT entity_id, ref FROM mentions").fetchall())
+    for r in sorted(curated_rows, key=lambda r: (r["subject"], r["type"], r["object"], r["ref"])):
+        # basis: empty means the verse states it; otherwise how it was worked out (e.g. "inferred from Ruth 1:4 and 4:10").
+        # `pattern` marks a row a script wrote from a fixed shape of text ("X begat Y"); both ends must be named there.
+        basis = (r.get("basis") or "").strip() or "stated in the verse"
+        where = f"edges.csv {r['subject']} {r['type']} {r['object']} {r['ref']}"
+        if basis in drafts.DRAFT_BASES:
+            problems.append(f"{where}: basis {basis!r} belongs in curation/drafts/, not edges.csv")
+        if basis == drafts.PATTERN_BASIS:
+            problems += [f"{where}: {p}" for p in drafts.check_ends(r["subject"], r["object"], r["ref"], mset)]
+        add_edge(r["subject"], r["type"], r["object"], r["ref"], r["quote"], basis, "curation", r["note"])
+
+    # --- parallel accounts: `same_as` between unnamed ids, each side with its own verse and quote
+    indexed_books = {ref.split(".")[0] for _, ref in mset}
+    indexed_text = {ref: t for ref, t in vtext.items() if ref.split(".")[0] in indexed_books}
+    par, ps = drafts.check_parallels(read_csv(root / "curation/parallels.csv"), indexed_text, vtext, ents, mset)
+    problems += ps
+    for e in par:
+        add_edge(e["subject"], e["type"], e["object"], e["ref"], e["quote"], e["basis"], e["source"], e["note"],
+                 attrs=e["attrs"])
+
+    # --- drafted edges: curation/drafts/<Book>.csv, the same checks as edges.csv plus the mention rule
+    refs_in_order = [r[0] for r in allv]
+    prev = {b: a for a, b in zip(refs_in_order, refs_in_order[1:])}
+    rejected = [(r["subject"], r["type"], r["object"], r["ref"]) for r in read_csv(root / "curation/drafts/rejected.csv")]
+    curated_keys = [(r["subject"], r["type"], r["object"], r["ref"]) for r in curated_rows]
+    for f in sorted((root / "curation/drafts").glob("*.csv")):
+        if f.name == "rejected.csv":
+            continue
+        _, rows = drafts.read_commented_csv(f)
+        de, ps = drafts.check_draft_rows(rows, f.name, indexed_text, ents, types, mset, prev.get, rejected, curated_keys)
+        problems += ps
+        for e in de:
+            add_edge(e["subject"], e["type"], e["object"], e["ref"], e["quote"], e["basis"], e["source"], e["note"],
+                     attrs=e["attrs"])
 
     # --- words of Jesus (red letter) in Acts and John
     rl = parse_osis(src / "kjv-redletter" / "eng-kjv.osis.xml", set(TOKEN_BOOKS))
@@ -479,8 +512,8 @@ def build(db, src, root, read_csv):
         db.execute("INSERT INTO utterances VALUES(?,?,?,?,?,?,?,?)", (ref, a, b, who, basis, sid, note, source))
 
     for e in sorted(edges, key=lambda e: (e[1], e[0], e[2], order[e[3]], e[4])):
-        db.execute('INSERT INTO edges(subject,type,object,ref,start,"end",quote,seq,attrs,basis,source,note) '
-                   "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", e)
+        db.execute('INSERT INTO edges(subject,type,object,ref,start,"end",quote,seq,attrs,basis,tier,source,note) '
+                   "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", e)
     db.executescript(f"""
         DROP TABLE relations; DROP TABLE itinerary;
         CREATE VIEW relations AS SELECT subject, type AS predicate, object, ref, quote, note, source FROM edges

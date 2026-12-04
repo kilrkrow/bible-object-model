@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
 
-KIND_SHAPE = {"person": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
+KIND_SHAPE = {"person": "dot", "unnamed": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
 
 
 def colour(i, n):
@@ -88,14 +88,15 @@ def graph_data():
     links = []
     for e in edges:
         links.append({"id": e["id"], "from": e["subject"], "to": e["object"], "type": e["type"], "ref": e["ref"],
-                      "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
+                      "quote": e["quote"], "note": e["note"], "basis": e["basis"], "tier": e["tier"], "seq": e["seq"],
                       "start": e["start"], "end": e["end"],
                       "color": tcol[e["type"]]})
     groups = type_groups(types)
     data = {"nodes": nodes, "edges": links, "types": {t["type"]: {"color": tcol[t["type"]], "count": t["count"],
                                                                   "inverse": t["inverse"] or t["type"],
                                                                   "description": t["description"]} for t in types},
-            "groups": groups, "hash": b.info().get("content_sha256", "")}
+            "groups": groups, "drafted": sum(1 for e in edges if e["tier"] == "drafted"),
+            "hash": b.info().get("content_sha256", "")}
     return data
 
 
@@ -123,7 +124,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;p
 h1{font-size:16px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
 p.small{color:var(--muted);font-size:12px;margin:0 0 8px}
 label.t{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
-label.t .sw{width:22px;height:4px;border-radius:2px;flex:none}label.t .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+label.t .sw{width:22px;height:4px;border-radius:2px;flex:none}label.t .sw.dash{height:0;border-top:3px dashed var(--muted);border-radius:0}label.t .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 button{font:inherit;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 #net{height:100%;min-height:300px}
@@ -147,8 +148,9 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
   <h2>Relationship types</h2>
   <div><button id="all">All</button> <button id="none">None</button></div>
   <div id="filters"></div>
+  <label class="t" id="drafted-row" title="Proposed by a model; every build check passed, but no person has reviewed them yet"><input type="checkbox" id="drafted"><span class="sw dash"></span>Show drafted (not yet reviewed)<span class="n" id="drafted-n"></span></label>
   <h2>Shapes</h2>
-  <div class="legend"><span>● person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
+  <div class="legend"><span>● person</span><span style="color:#7d8fa6">● unnamed person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
   <p class="small"><a href="../reader/index.html">Book companion (reader)</a></p>
   <p class="small" id="hash"></p>
 </aside>
@@ -161,22 +163,26 @@ const D = /*DATA*/;
 const on = new Set(Object.keys(D.types));
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const ink = dark ? '#e8e6e1' : '#1f2328';
-const kindColor = {person:'#3b6ea8', place:'#4c8a4c', group:'#8a6a2c', speech:'#8b4a8b'};
+const kindColor = {person:'#3b6ea8', unnamed:'#7d8fa6', place:'#4c8a4c', group:'#8a6a2c', speech:'#8b4a8b'};
 const nodes = new vis.DataSet(D.nodes.map(n => ({id:n.id, label:n.label, title:n.title, shape:n.shape,
   size: n.shape==='dot'?9:10, color:{background:kindColor[n.kind]||'#777', border:kindColor[n.kind]||'#777'},
   font:{color:ink, size:13}})));
 const edges = new vis.DataSet(D.edges.map(e => ({id:e.id, from:e.from, to:e.to, type:e.type, color:{color:e.color, highlight:e.color},
-  arrows:'to', width:1.6, title:e.type + ' · ' + e.ref})));
+  arrows:'to', width:1.6, dashes: e.tier === 'drafted', title:e.type + ' · ' + e.ref + (e.tier === 'drafted' ? ' · drafted' : '')})));
 let center = null;   // id of the node the view is centred on; null shows the whole graph
 let near = null;     // ids on screen while centred
-const edgeShown = e => on.has(e.type) && (center === null || e.from === center || e.to === center);
+// Drafted edges (basis drafted or drafted+pronoun) are drawn dashed and hidden until "Show drafted" is ticked.
+let showDrafted = false;
+const draftOnly = new Set(D.nodes.map(n => n.id));
+for (const e of D.edges) if (e.tier !== 'drafted') { draftOnly.delete(e.from); draftOnly.delete(e.to); }
+const edgeShown = e => on.has(e.type) && (showDrafted || e.tier !== 'drafted') && (center === null || e.from === center || e.to === center);
 function computeNear() {
   if (center === null) { near = null; return; }
   near = new Set([center]);
   for (const e of D.edges) if (edgeShown(e)) { near.add(e.from); near.add(e.to); }
 }
 const visEdges = new vis.DataView(edges, {filter: e => edgeShown(e)});
-const visNodes = new vis.DataView(nodes, {filter: n => near === null || near.has(n.id)});
+const visNodes = new vis.DataView(nodes, {filter: n => near === null ? (showDrafted || !draftOnly.has(n.id)) : near.has(n.id)});
 const net = new vis.Network(document.getElementById('net'), {nodes: visNodes, edges: visEdges},
   {physics:{solver:'forceAtlas2Based', stabilization:{iterations:250}}, interaction:{hover:true}, edges:{smooth:{type:'dynamic'}}});
 function relayout() {
@@ -197,6 +203,10 @@ function typesChanged() { refresh(); if (center !== null) showNode(center); rela
 f.addEventListener('change', e => { const t = e.target.dataset.t; if (!t) return; e.target.checked ? on.add(t) : on.delete(t); typesChanged(); });
 document.getElementById('all').onclick = () => { f.querySelectorAll('input').forEach(i => { i.checked = true; on.add(i.dataset.t); }); typesChanged(); };
 document.getElementById('none').onclick = () => { f.querySelectorAll('input').forEach(i => { i.checked = false; on.delete(i.dataset.t); }); typesChanged(); };
+const dbox = document.getElementById('drafted');
+document.getElementById('drafted-n').textContent = D.drafted;
+document.getElementById('drafted-row').hidden = !D.drafted;
+dbox.addEventListener('change', () => { showDrafted = dbox.checked; typesChanged(); });
 document.getElementById('hash').textContent = 'Data ' + D.hash.slice(0, 12);
 const byId = Object.fromEntries(D.edges.map(e => [e.id, e])), nodeById = Object.fromEntries(D.nodes.map(n => [n.id, n]));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -205,7 +215,7 @@ const READER = '../reader/index.html';
 const readerVerse = e => `${READER}#verse/${e.ref}?e=${encodeURIComponent(e.from)}&hl=${e.start}-${e.end}`;
 function evHtml(e) {
   const a = nodeById[e.from].label, b = nodeById[e.to].label;
-  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
+  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}${e.tier==='drafted'?`<p class="small">Drafted (${esc(e.basis)}): passed the build's checks, not yet reviewed by a person.</p>`:''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
 }
 const det = document.getElementById('detail');
 // A node's relationships grouped by type, read from its side: "wrote to" when it is the subject,
@@ -213,7 +223,7 @@ const det = document.getElementById('detail');
 function relationGroups(id) {
   const groups = new Map();
   for (const e of D.edges) {
-    if (!on.has(e.type) || (e.from !== id && e.to !== id)) continue;
+    if (!on.has(e.type) || (e.tier === 'drafted' && !showDrafted) || (e.from !== id && e.to !== id)) continue;
     const name = e.from === id ? e.type : D.types[e.type].inverse;
     if (!groups.has(name)) groups.set(name, {name, type: e.type, edges: []});
     groups.get(name).edges.push(e);

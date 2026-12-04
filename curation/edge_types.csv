@@ -20,3 +20,4 @@ chose,chosen_by,chose,chosen_by,person,person,Acts done to people,The subject ch
 replaced,replaced_by,replaced,replaced_by,person,person,Acts done to people,The subject took the object's place
 heard_by,heard,heard_by,heard,person,person,Acts done to people,The subject's case was heard by the object (a trial or hearing)
 appealed_to,appealed_by,appealed_to,appealed_by,person,person|title,Acts done to people,The subject appealed to the object
+same_as,same_as,same_as,same_as,unnamed,unnamed,Parallel accounts,"Two unnamed people from different accounts are the same person: a claim with a reason, from curation/parallels.csv; both ids stay"

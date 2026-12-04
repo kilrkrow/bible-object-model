@@ -37,7 +37,8 @@ def index_data(book="Acts", db_path=CORE):
     b = Bible.open(db_path, use_layer=False)  # core only
     q = b._q
     rows = q("SELECT m.entity_id, m.ref, m.pos, m.surface, e.kind, e.label, e.brief "
-             "FROM mentions m JOIN entities e ON e.id = m.entity_id WHERE m.ref LIKE ?", book + ".%")
+             "FROM mentions m JOIN entities e ON e.id = m.entity_id WHERE m.ref LIKE ? AND e.kind != 'unnamed'", book + ".%")
+    # an index of names: unnamed people (a descriptive phrase, not a name) and drafted edges (not yet reviewed) stay out
     entries = {}
     for r in rows:
         e = entries.setdefault(r["entity_id"], {"id": r["entity_id"], "kind": r["kind"], "label": r["label"],
@@ -47,7 +48,7 @@ def index_data(book="Acts", db_path=CORE):
         e["mentions"].sort(key=lambda m: (ref_order(m["ref"]), m["pos"]))
     ordered = sorted(entries.values(), key=lambda e: (e["label"].lower(), e["id"]))
 
-    edges = [e for e in q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, basis FROM edges')
+    edges = [e for e in q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, basis FROM edges WHERE tier != ?', 'drafted')
              if e["subject"] in entries or e["object"] in entries]
     edges.sort(key=lambda e: (ref_order(e["ref"]), e["start"], e["id"]))
     types = q("SELECT type, inverse, accessor, inverse_accessor, category, description FROM edge_types ORDER BY type")
