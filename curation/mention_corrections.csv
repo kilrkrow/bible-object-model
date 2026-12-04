@@ -100,3 +100,32 @@ unnamed-6,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and J
 unnamed-7,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
 unnamed-8,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
 unnamed-9,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+jesus,Luke.7.37,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Luke.10.41,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Luke.13.2,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Luke.19.1,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Luke.22.63,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Luke.23.43,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jerusalem,Luke.2.42,add,,KJV (Textus Receptus) reads 'they went up to Jerusalem'; TIPNR follows a Greek text without the name
+father-of-elizabeth,Luke.1.5,drop,,'his wife was of the daughters of Aaron': the KJV does not name Elisabeth's father
+wife-of-heli,Luke.1.5,drop,,TIPNR infers Elisabeth's mother here; no word in the KJV verse names her
+father-of-lazarus,Luke.10.39,drop,,TIPNR infers the father of Martha and Mary here; no word in the KJV verse names him
+galilee,Luke.13.1,drop,,'the Galilaeans': the gentilic goes to the Galileans group (curation/gentilics.csv)
+galilee,Luke.13.2,drop,,'these Galilaeans ... all the Galilaeans': the gentilic goes to the Galileans group (curation/gentilics.csv)
+galilee,Luke.22.59,drop,,'he is a Galilaean': the gentilic goes to the Galileans group (curation/gentilics.csv)
+judea,Luke.4.44,drop,,KJV (Textus Receptus) reads 'the synagogues of Galilee'; the Greek text TIPNR follows reads Judea
+motherinlaw-of-peter,Luke.4.38,drop,,'Simon's wife's mother': the KJV does not name her; she needs an unnamed id (curation/unnamed.csv) before Luke's relationships are added
+queen-of-sheba,Luke.11.31,drop,,'The queen of the south': the KJV does not name her or Sheba
+sheba,Luke.11.31,drop,,'The queen of the south': the KJV does not name Sheba
+sabbath,Luke.18.12,surface,week,"KJV: 'I fast twice in the week' (Greek sabbaton), as 'the first day of the week' in Acts 20:7"
+sabbath,Luke.24.1,surface,week,"KJV: 'the first day of the week' (Greek sabbaton), as in Acts 20:7"
+jesus,Luke.21.8,drop,,"'many shall come in my name, saying, I am Christ': the title as false claimants use it, not a name of Jesus (as Mark 13:6)"
+simon-the-leper,Luke.7.40,drop,,"Simon the Pharisee (7:36-39), in whose house in Galilee Jesus ate; TIPNR files him under Simon the leper of Bethany, but Luke does not say they are one man. The mention goes to simon-the-pharisee (extra_entities.csv)"
+simon-the-leper,Luke.7.43,drop,,"Simon the Pharisee, as in 7:40"
+simon-the-leper,Luke.7.44,drop,,"Simon the Pharisee, as in 7:40"
+judah,Luke.1.39,retarget,judah-land,"'into a city of Juda': the territory, not the patriarch"
+jesus,Luke.4.8,surface,Jesus,'Jesus answered ... Thou shalt worship the Lord thy God': only 'Jesus' is his; the 'Lord' he quotes is God
+jesus,Luke.4.12,surface,Jesus,'Jesus answering said ... Thou shalt not tempt the Lord thy God': only 'Jesus' is his; the 'Lord' he quotes is God
+jesus,Luke.10.21,surface,Jesus,"'Jesus rejoiced ... I thank thee, O Father, Lord of heaven and earth': only 'Jesus' is his; 'Lord' is the Father"
+jesus,Luke.2.26,surface,Christ,"'before he had seen the Lord's Christ': 'Christ' is Jesus; 'the Lord's' is God's, whose anointed he is"
+jews,Luke.23.38,add,JEWS,"THIS IS THE KING OF THE JEWS, in capitals; TIPNR has no reference here"
