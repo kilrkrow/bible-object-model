@@ -2,3 +2,5 @@ id,form,target_id,target_label,target_kind,note
 jacob,Israel,israel,Israel (the people),group,TIPNR files 'Israel' under the patriarch; in Acts it names the nation
 mizpah,Arimathaea,arimathaea,Arimathaea,place,"TIPNR files Arimathea under Mizpah (with Ramah and Ramathaim-zophim); the KJV names only Arimathaea, Joseph's town, and does not say which Old Testament town it is"
 john-the-apostle,Boanerges,boanerges,"Boanerges (James and John, the sons of Zebedee)",group,"Mark 3:17 'he surnamed them Boanerges': the name is given to both brothers, so it is a group, not John alone as TIPNR files it"
+zebulun,Zabulon,zebulun-land,Zebulun (the land),place,"'the borders of Zabulon and Nephthalim' (Matt 4:13; 4:15): the tribe's territory, which TIPNR files under the patriarch Zebulun"
+naphtali,Nephthalim,naphtali-land,Naphtali (the land),place,"'the borders of Zabulon and Nephthalim' (Matt 4:13; 4:15): the tribe's territory, which TIPNR files under the patriarch Naphtali"

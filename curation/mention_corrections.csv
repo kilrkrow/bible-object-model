@@ -52,3 +52,51 @@ sabbath,Mark.16.2,surface,week,"KJV: 'the first day of the week' (Greek sabbaton
 sabbath,Mark.16.9,surface,week,"KJV: 'the first day of the week' (Greek sabbaton), as in Acts 20:7"
 jesus,Mark.12.29,surface,Jesus,"'And Jesus answered him ... Hear, O Israel; The Lord our God is one Lord': only 'Jesus' is his; in the Shema he quotes, 'Lord' is God"
 jesus,Mark.13.21,drop,,"'Lo, here is Christ; or, lo, he is there': the title as false claimants use it (13:21-22), not a name of Jesus; 13:6 'I am Christ' is treated the same"
+jesus,Matt.8.5,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.8.7,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.8.29,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.9.12,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.13.36,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.13.51,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.14.14,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.14.22,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.14.25,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.15.30,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.17.11,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.17.20,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.18.2,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Matt.22.37,add,Jesus,"KJV (Textus Receptus) names Jesus here; only 'Jesus' is added, since 'the Lord thy God' he quotes is God"
+jesus,Matt.23.8,add,Christ,"'one is your Master, even Christ': Jesus; TIPNR follows a Greek text without the name"
+jesus,Matt.4.7,surface,Jesus,'Jesus said unto him ... Thou shalt not tempt the Lord thy God': only 'Jesus' is his; the 'Lord' of the scripture he quotes is God
+jesus,Matt.4.10,surface,Jesus,'Then saith Jesus unto him ... Thou shalt worship the Lord thy God': only 'Jesus' is his; the 'Lord' he quotes is God
+jesus,Matt.11.25,surface,Jesus,"'Jesus answered and said, I thank thee, O Father, Lord of heaven and earth': only 'Jesus' is his; 'Lord' is the Father"
+jesus,Matt.21.42,surface,Jesus,'Jesus saith unto them ... this is the Lord's doing': only 'Jesus' is his; the 'Lord' of the psalm he quotes is God
+jesus,Matt.24.5,drop,,"'many shall come in my name, saying, I am Christ': the title as false claimants use it, not a name of Jesus (as Mark 13:6)"
+jesus,Matt.24.23,drop,,"'Lo, here is Christ, or there': the title as false claimants use it, not a name of Jesus (as Mark 13:21)"
+judah,Matt.2.6,retarget,judah-land,"'in the land of Juda ... among the princes of Juda': the territory, not the patriarch"
+judah,Matt.27.37,retarget,jews,"'THE KING OF THE JEWS', in capitals: the people (Jews), as in Mark 15:26"
+sheol,Matt.23.25,move,Matt.23.15,TIPNR's reference to 23:25 has no 'hell'; the verse it means is 23:15 'twofold more the child of hell'
+john,Matt.16.17,drop,,"'Simon Barjona' (son of Jona): the KJV writes it as one word, linked to Peter, as TIPNR's Peter record does; the father has no word of his own here"
+a-wife-of-peter,Matt.8.14,drop,,"'Peter's house ... his wife's mother': the KJV does not name Peter's wife, so she is no name mention"
+motherinlaw-of-peter,Matt.8.14,drop,,"'his wife's mother': the KJV does not name her, so she is no name mention; she needs an unnamed id (curation/unnamed.csv) before Matthew's relationships are added"
+akeldama,Matt.27.7,drop,,'the potter's field': the KJV does not use the name Aceldama here
+akeldama,Matt.27.8,drop,,"'The field of blood': a translation, not the name Aceldama"
+akeldama,Matt.27.10,drop,,'the potter's field': the KJV does not use the name Aceldama here
+corban,Matt.27.6,drop,,KJV translates korbanas as 'the treasury'; not a name token
+gentile,Matt.5.47,drop,,KJV (Textus Receptus) reads 'the publicans'; the Greek text TIPNR follows reads 'the Gentiles'
+gentile,Matt.6.7,drop,,KJV translates ethnikoi as 'the heathen'; not a name token
+gentile,Matt.18.17,drop,,KJV translates ethnikos as 'an heathen man'; not a name token
+queen-of-sheba,Matt.12.42,drop,,'The queen of the south': the KJV does not name her or Sheba
+rabbi,Matt.26.25,drop,,KJV translates Rabbi as 'Master'; not a name token
+rabbi,Matt.26.49,drop,,KJV translates Rabbi as 'master'; not a name token
+salome,Matt.20.20,drop,,'the mother of Zebedee's children': TIPNR identifies her with Salome (Mark 15:40); the KJV does not name her here
+salome-daughter-of-herodias,Matt.14.6,drop,,'the daughter of Herodias': the KJV does not name her (the name Salome is from Josephus)
+unnamed-1,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-2,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-3,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-4,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-5,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-6,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-7,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-8,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
+unnamed-9,Matt.1.15,drop,,TIPNR infers unnamed generations between Matthan and Jacob from Luke 3; no word in the KJV verse names them
