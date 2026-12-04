@@ -28,7 +28,7 @@ TIPNR_FILE = "tipnr/Proper Nouns/TIPNR - Translators Individualised Proper Names
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 # Books whose names are indexed (people, places, mentions with positions): (OSIS code, TIPNR abbreviation).
 # Add a book here, rebuild, and fix what the gates report; every other book is text only.
-INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut"), ("Mark", "Mrk"), ("Matt", "Mat")]
+INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut"), ("Mark", "Mrk"), ("Matt", "Mat"), ("Luke", "Luk")]
 TIPNR_TO_OSIS = {t: o for o, t in INDEXED_BOOKS}
 REF_RE = re.compile(r"\b(" + "|".join(t for _, t in INDEXED_BOOKS) + r")\.(\d+)\.(\d+)([a-z]?)")
 
