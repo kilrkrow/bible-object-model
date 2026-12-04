@@ -408,6 +408,15 @@ def build(db, src, root, read_csv):
     # --- parallel accounts: `same_as` between unnamed ids, each side with its own verse and quote
     indexed_books = {ref.split(".")[0] for _, ref in mset}
     indexed_text = {ref: t for ref, t in vtext.items() if ref.split(".")[0] in indexed_books}
+
+    # --- other names: `renamed` from a person to the same person, the two names in attrs (curation/renamed.csv)
+    _, ren_rows = drafts.read_commented_csv(root / "curation/renamed.csv")
+    ren, ps = drafts.check_renamed(ren_rows, indexed_text,
+                                   db.execute("SELECT entity_id, ref, pos, surface FROM mentions").fetchall())
+    problems += ps
+    for e in ren:
+        add_edge(e["subject"], e["type"], e["object"], e["ref"], e["quote"], e["basis"], e["source"], e["note"],
+                 attrs=e["attrs"])
     par, ps = drafts.check_parallels(read_csv(root / "curation/parallels.csv"), indexed_text, vtext, ents, mset)
     problems += ps
     for e in par:

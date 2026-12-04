@@ -257,9 +257,9 @@ def test_viewer_groups_come_from_edge_type_categories(db):
         expected.setdefault(c, []).append(t)
     assert [tuple(g) for g in groups] == [(c, ts) for c, ts in expected.items()]
     # the groups the viewer had when they were written in code (before the category column)
-    # (plus "Parallel accounts", added with `same_as` for unnamed people, and the Gospel categories of slice 3)
+    # (plus "Parallel accounts", added with `same_as` for unnamed people, the Gospel categories of slice 3, and Names for `renamed`)
     assert [g for g, _ in groups] == ["Family", "Travel and letters", "Speaking", "Acts done to people",
                                       "Calling and following", "Opposition and trial", "Where people lived",
-                                      "Parallel accounts"]
+                                      "Names", "Parallel accounts"]
     assert groups[0][1] == ["parent_of", "descendant_of", "spouse_of", "sibling_of", "kin_of"]
     assert "Other" not in [g for g, _ in groups]
