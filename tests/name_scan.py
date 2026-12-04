@@ -1,4 +1,4 @@
-"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth, Matthew, Mark, Luke) and check it has an id.
+"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth and the four Gospels) and check it has an id.
 
 A token counts as a name candidate when it is capitalised and its lower-case form never
 occurs anywhere in the indexed books (so sentence-initial 'And', 'Then' drop out by themselves).
@@ -17,7 +17,8 @@ NOT_NAMES = {
        "Notwithstanding Opening Refrain Revilest Separate Sorrowing Testifying Understandest Whereupon Whiles "
        "Surely Intreat Hearest Ho "
        "Stretch Whoso Making Thefts Yes Defraud Render Although Answerest Hail Ah Amen "
-       "Hallowed Wherewithal Sufficient Exact Launch Increase Occupy Settle Certainly".split()},
+       "Hallowed Wherewithal Sufficient Exact Launch Increase Occupy Settle Certainly Murmur".split()},
+    "Comforter": "a title of the Holy Spirit (John 14:16; 14:26; 15:26; 16:7); divine names and titles are left to a layer of their own",
     # Aramaic words of Jesus, translated in the same verse (Mark 5:41; 7:34)
     "Talitha": "Aramaic word ('Talitha cumi ... Damsel, I say unto thee, arise')",
     "Ephphatha": "Aramaic word ('Ephphatha, that is, Be opened')",

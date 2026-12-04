@@ -81,7 +81,7 @@ def test_appearances_in_canonical_order(data):
 
 
 def test_other_books_fall_back_honestly(data):
-    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Ruth", "Matt", "Mark", "Luke", "Acts"]  # canonical order
+    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Ruth", "Matt", "Mark", "Luke", "John", "Acts"]  # canonical order
     assert len(data["books"]) == 66
     page = make_reader.render(data)
     assert "Names not yet indexed" in page
@@ -266,9 +266,10 @@ def test_love_lens_marks_one_english_word_per_greek_word_in_john(data, db):
                 assert any(a <= m.start() < b for a, b, _ in lens["hits"].get(ref, [])), (ref, m.group(0))
 
 
-def test_john_is_readable_for_the_lens_but_not_indexed(data):
+def test_john_is_readable_and_indexed(data):
+    # John was readable for the Greek lens before its names were indexed; now it is both
     john = next(b for b in data["books"] if b["osis"] == "John")
-    assert john["readable"] and not john["indexed"]
+    assert john["readable"] and john["indexed"]
     assert sum(1 for r in data["verses"] if r.startswith("John.")) == john["verses"] == 879
 
 
