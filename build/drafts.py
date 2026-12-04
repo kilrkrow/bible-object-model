@@ -211,3 +211,44 @@ def check_parallels(rows, vtext, all_text, kinds, mset):
                       "attrs": {"other_ref": r["ref_b"].strip(), "other_quote": r["quote_b"],
                                 "other_start": j, "other_end": j + len(r["quote_b"])}})
     return edges, problems
+
+
+# ----------------------------------------------------------------------- renamed
+def check_renamed(rows, vtext, mentions):
+    """curation/renamed.csv -> (edges, problems). A person given another name in a verse (issue #23): Naomi asks to be
+    called Mara (Ruth 1:20). The edge runs from the person to the same person, type `renamed`, attrs {from, to}.
+
+    vtext: text of indexed verses. mentions: [(id, ref, pos, surface)]. Rules: the verse is in an indexed book; the quote
+    is in it and holds the new name; both names are mentions of this id in the verse (so the name index agrees that
+    they are one person), and the new name's mention lies inside the quote.
+    """
+    at = {}
+    for eid, ref, pos, s in mentions:
+        at.setdefault((eid, ref), []).append((pos, s))
+    problems, edges = [], []
+    for i, r in enumerate(rows, 2):
+        eid, old, new, ref, quote = (r.get(k, "").strip() for k in ("id", "old", "new", "ref", "quote"))
+        where = f"renamed.csv line {i} ({eid} {old} -> {new} {ref})"
+        text = vtext.get(ref)
+        bad = []
+        if text is None:
+            bad.append(f"{ref} is not a verse of an indexed book (index its names first)")
+        elif not quote or quote not in text:
+            bad.append(f"quote not in {ref}: {quote!r}")
+        else:
+            q0 = text.find(quote)
+            ms = at.get((eid, ref), [])
+            for name in (old, new):
+                if not any(s == name for _, s in ms):
+                    bad.append(f"{name!r} is not a mention of {eid} at {ref}")
+            if new and not any(s == new and q0 <= p and p + len(s) <= q0 + len(quote) for p, s in ms):
+                bad.append(f"the quote must hold the new name {new!r}")
+            if old == new:
+                bad.append("the old and new names are the same")
+        if bad:
+            problems += [f"{where}: {b}" for b in bad]
+            continue
+        edges.append({"subject": eid, "type": "renamed", "object": eid, "ref": ref, "quote": quote,
+                      "basis": "stated in the verse", "source": "curation/renamed.csv",
+                      "note": (r.get("note") or "").strip(), "attrs": {"from": old, "to": new}})
+    return edges, problems

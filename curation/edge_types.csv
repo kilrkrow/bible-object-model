@@ -34,4 +34,5 @@ tried,tried_by,tried,tried_by,person|group|title,person,Opposition and trial,"Th
 crucified,crucified_by,crucified,crucified_by,person|group,person|unnamed,Opposition and trial,"The subject crucified the object, or had the object crucified (the two thieves too)"
 born_in,birthplace_of,birthplace,born_here,person,place,Where people lived,The text says the subject was born at the place
 lived_in,home_of,homes,residents,person|unnamed|group,place,Where people lived,"The text says the subject lived at the place, or came from it as home"
+renamed,renamed,other_names,other_names,person|unnamed,person|unnamed,Names,"The text gives the person another name; both ends are the same person, and the edge says which name became which (curation/renamed.csv)"
 same_as,same_as,same_as,same_as,unnamed,unnamed,Parallel accounts,"Two unnamed people from different accounts are the same person: a claim with a reason, from curation/parallels.csv; both ids stay"

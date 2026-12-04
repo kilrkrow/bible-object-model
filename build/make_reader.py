@@ -142,7 +142,11 @@ def reader_data(db_path=CORE):
 
     mentions = sorted(q("SELECT entity_id, ref, pos, surface FROM mentions"),
                       key=lambda m: (ref_order(m["ref"]), m["pos"], m["entity_id"]))
-    edges = q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, note, basis, tier FROM edges ORDER BY id')
+    edges = q('SELECT id, subject, type, object, ref, start, "end" AS "end", quote, note, basis, tier, attrs FROM edges ORDER BY id')
+    for e in edges:
+        # `renamed` edges carry the two names (curation/renamed.csv); other attrs stay out of the page
+        e["names"] = json.loads(e["attrs"]) if e["type"] == "renamed" and e["attrs"] else None
+        del e["attrs"]
     in_graph = {e["subject"] for e in edges} | {e["object"] for e in edges}
     ids = sorted({m["entity_id"] for m in mentions} | in_graph)
     rows = {r["id"]: r for r in q("SELECT id, kind, label, brief FROM entities")}
@@ -268,7 +272,7 @@ ul.feats li.soon{opacity:.75;border:1px dashed var(--line);border-radius:8px;pad
 ul.feats label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;width:100%}ul.feats input{margin-top:3px}
 ul.feats b{display:block;font-weight:600}ul.feats .small{display:block}
 .text sup a{color:inherit}
-.sub{margin:-2px 0 10px;font-size:18px;color:var(--muted)}.sub a{color:inherit}.sub a:hover .gk{color:var(--link)}
+.sub{margin:-2px 0 10px;font-size:18px;color:var(--muted)}.names{margin:-4px 0 10px}.names q{color:var(--muted)}.sub a{color:inherit}.sub a:hover .gk{color:var(--link)}
 .sub .gk{color:var(--ink)}.sub .s{font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
 .gk{font-family:"Gentium Plus","SBL Greek","Times New Roman",serif;font-size:1.08em}
 .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.nav .sp{flex:1}
@@ -550,6 +554,7 @@ function relRows(id, focus) {
   for (const e of D.edges) {
     if (e.subject !== id && e.object !== id) continue;
     if (e.tier === 'drafted' && !showDrafted) continue;
+    if (e.names) continue;  // a person's other names show under the heading (otherNames)
     const out = e.subject === id, T = D.types[e.type] || {};
     const name = (out ? T.accessor : T.inverse_accessor) || e.type;
     if (!groups.has(name)) groups.set(name, []);
@@ -576,6 +581,15 @@ function verseList(id, ap, ref) {
     + (more ? `<button class="btn" id="vmore" data-id="${esc(id)}" data-ref="${esc(ref || '')}">Show all ${ap.length} verses</button>` : '');
 }
 
+// Other names the text gives this person (`renamed` edges): "Also called Mara (Ruth 1:20: “Call me not Naomi, call me Mara”)".
+function otherNames(id) {
+  const xs = D.edges.filter(e => e.names && e.subject === id && (e.tier !== 'drafted' || showDrafted));
+  if (!xs.length) return '';
+  return `<p class="names">` + xs.map(e => `${esc(e.names.from)} → <b>${esc(e.names.to)}</b> · `
+    + `<a href="${verseLink(e.ref, id, e.start + '-' + e.end)}">${pretty(e.ref)}</a> <q>${esc(e.quote)}</q>`
+    + (e.note ? ` <span class="small">${esc(e.note)}</span>` : '')).join('<br>') + `</p>`;
+}
+
 function entityCard(id, ref) {
   const E = Object.hasOwn(D.entities, id) ? D.entities[id] : null;
   if (!E) return `<div class="card"><h3>Not found</h3><p class="small">No person or place with id “${esc(id)}” is in this reader.</p></div>`;
@@ -593,7 +607,7 @@ function entityCard(id, ref) {
   const rootsHtml = (sub || E.strong) ? `<h2>Name in the original</h2>`
     + (sub ? `<p class="small">Under the name: the Greek word the KJV name translates, by Strong's number. It comes from the machine-drafted KJV-to-Greek word alignment, names only; titles such as God, Lord or Christ are left out. ${(E.roots || []).map(([s, n]) => `${s} ×${n}`).join(', ')} of ${total} mention${total === 1 ? '' : 's'}.</p>` : '')
     + (E.strong ? `<p class="small">TIPNR identifies this ${esc(E.kind)} by Strong's <b>${esc(E.strong)}</b>${E.tipnr ? ` (<code>${esc(E.tipnr)}</code>)` : ''}: its number for the name across the whole Bible.</p>` : '') : '';
-  return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}<p>${esc(E.brief)}</p>`
+  return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${otherNames(id)}<p>${esc(E.brief)}</p>`
     + `<p class="small">${total ? counts[0].toUpperCase() + counts.slice(1) + '.' : 'Not named in any indexed book (it is a node of the relationship graph).'}</p>`
     + `<div class="nav">${first}${graph}</div>`
     + (ap.length ? verseList(id, ap, ref) : '')

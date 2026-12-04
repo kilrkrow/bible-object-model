@@ -1,0 +1,9 @@
+# One row per verse where the text gives a person another name: issue #23. Both names must be mentions of the same
+# id in that verse, and the quote must hold the new name; the build checks both. Only verses of name-indexed books.
+# Waiting for name indexing (not added yet): Abram to Abraham (Gen.17.5), Sarai to Sarah (Gen.17.15),
+# Jacob to Israel (Gen.32.28 and Gen.35.10), Simon to Cephas (John.1.42:
+# John is now indexed, but Peter would then have two renamings and the reader and tests take one per person).
+id,old,new,ref,quote,note
+naomi,Naomi,Mara,Ruth.1.20,"Call me not Naomi, call me Mara","She names herself, because the Almighty hath dealt very bitterly with her"
+peter,Simon,Peter,Mark.3.16,And Simon he surnamed Peter,Jesus gives Simon the name Peter when he ordains the twelve
+paul,Saul,Paul,Acts.13.9,"Saul, (who also is called Paul,)","Not a change of name: the verse gives his other name. From here the narrative calls him Paul (Saul returns only when he retells his conversion)"

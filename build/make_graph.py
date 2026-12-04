@@ -133,6 +133,10 @@ def graph_data():
                       "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
                       "start": e["start"], "end": e["end"], "book": e["ref"].split(".")[0],
                       "tier": e["tier"], "drafted": e["tier"] == "drafted", "color": tcol[e["type"]]})
+        if e["type"] == "renamed" and e.get("attrs"):
+            # a person's other name (curation/renamed.csv): a loop on the node, read as "Naomi → Mara"
+            a = e["attrs"] if isinstance(e["attrs"], dict) else json.loads(e["attrs"])
+            links[-1]["names"] = [a["from"], a["to"]]
     groups = type_groups(types)
     per_book = Counter(l["book"] for l in links)
     names = dict(b.db.execute("SELECT osis, name FROM books WHERE translation='KJV'").fetchall())
@@ -319,7 +323,9 @@ const READER = '../reader/index.html';
 const readerVerse = e => `${READER}#verse/${e.ref}?e=${encodeURIComponent(e.from)}&hl=${e.start}-${e.end}`;
 function evHtml(e) {
   const a = nodeById[e.from].label, b = nodeById[e.to].label;
-  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}${e.drafted?'<p class="small">Drafted by a model, not yet checked.</p>':''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
+  const head = e.names ? `<b>${esc(e.names[0])}</b> → <b>${esc(e.names[1])}</b> (other name of ${esc(a)})`
+                       : `<b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b>`;
+  return `<div class="ev">${head}<br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}${e.drafted?'<p class="small">Drafted by a model, not yet checked.</p>':''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
 }
 const det = document.getElementById('detail');
 // A node's relationships grouped by type, read from its side: "wrote to" when it is the subject,
