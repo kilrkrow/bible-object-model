@@ -240,6 +240,13 @@ ul.names .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-num
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .chip{font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
 .chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}.chip sup{color:var(--muted)}
+ol.vlist{list-style:none;margin:6px 0;padding:0}
+ol.vlist li{display:flex;gap:14px;align-items:baseline;padding:7px 6px;border-bottom:1px solid var(--line)}
+ol.vlist li.on{background:var(--on);border-radius:6px}
+ol.vlist .vr{flex:0 0 64px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}ol.vlist .vr sup{margin-left:1px}
+ol.vlist .vt{font:16px/1.6 Georgia,"Iowan Old Style","Times New Roman",serif}
+ol.vlist a.nm{color:inherit;border-bottom:1px dotted var(--muted)}ol.vlist a.nm:hover{text-decoration:none;border-bottom-style:solid;color:var(--link)}
+ol.vlist a.nm.focus{background:var(--focus);border-bottom:2px solid var(--link);border-radius:3px;padding:0 1px}
 .verse{font:19px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;margin:8px 0 4px}
 .verse a.nm,.text a.nm{color:inherit;border-bottom:1px dotted var(--muted)}.verse a.nm:hover,.text a.nm:hover{text-decoration:none;border-bottom-style:solid;color:var(--link)}
 .verse a.nm.focus{background:var(--focus);border-bottom:2px solid var(--link);border-radius:3px;padding:0 1px}
@@ -550,6 +557,19 @@ function relRows(id, focus) {
       + `<q>${esc(e.quote)}</q>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}${e.basis && e.basis !== 'stated in the verse' ? `<span class="small">${esc(e.basis)}</span>` : ''}</div>`).join('')).join('');
 }
 
+// Every verse a person or place is named in, as full text with the name marked; the reference sits beside it.
+// Long lists show the first VLIST_FIRST and a button for the rest, so a page like Paul's stays quick.
+const VLIST_FIRST = 20;
+function verseRows(id, ap, ref) {
+  return ap.map(([r, n]) => `<li${r === ref ? ' class="on"' : ''}><a class="vr" href="${verseLink(r, id)}">${bookOf(r) === book ? cv(r) : pretty(r)}${n > 1 ? `<sup>×${n}</sup>` : ''}</a>`
+    + `<span class="vt">${Object.hasOwn(D.verses, r) ? verseHtml(r, id) : '<span class="small">Verse text not in the reader yet.</span>'}</span></li>`).join('');
+}
+function verseList(id, ap, ref) {
+  const more = ap.length > VLIST_FIRST;
+  return `<h2>Verses (${ap.length})</h2><ol class="vlist" id="vlist">${verseRows(id, more ? ap.slice(0, VLIST_FIRST) : ap, ref)}</ol>`
+    + (more ? `<button class="btn" id="vmore" data-id="${esc(id)}" data-ref="${esc(ref || '')}">Show all ${ap.length} verses</button>` : '');
+}
+
 function entityCard(id, ref) {
   const E = Object.hasOwn(D.entities, id) ? D.entities[id] : null;
   if (!E) return `<div class="card"><h3>Not found</h3><p class="small">No person or place with id “${esc(id)}” is in this reader.</p></div>`;
@@ -570,7 +590,7 @@ function entityCard(id, ref) {
   return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}<p>${esc(E.brief)}</p>`
     + `<p class="small">${total ? counts[0].toUpperCase() + counts.slice(1) + '.' : 'Not named in any indexed book (it is a node of the relationship graph).'}</p>`
     + `<div class="nav">${first}${graph}</div>`
-    + (ap.length ? `<h2>Verses</h2><div class="chips">${ap.map(([r, n]) => `<a class="chip${r === ref ? ' on' : ''}" href="${verseLink(r, id)}">${bookOf(r) === book ? cv(r) : pretty(r)}${n > 1 ? `<sup>×${n}</sup>` : ''}</a>`).join('')}</div>` : '')
+    + (ap.length ? verseList(id, ap, ref) : '')
     + rootsHtml
     + (rel ? `<h2 style="margin-top:22px">Relationships</h2>${rel}` : '<p class="small">No relationships recorded yet.</p>')
     + '</div>';
@@ -774,6 +794,8 @@ function render() {
   main.innerHTML = html;
   const target = scrollTo && document.getElementById(scrollTo);
   if (target) target.scrollIntoView({block: 'center'}); else main.scrollTop = 0;
+  const vm = document.getElementById('vmore');
+  if (vm) vm.onclick = () => { document.getElementById('vlist').innerHTML = verseRows(vm.dataset.id, appearances(vm.dataset.id), vm.dataset.ref || null); vm.remove(); };
   for (const [id, f] of [['fbook', x => '#book/' + x], ['rbook', x => readLink(x + '.1')]]) { const el = document.getElementById(id); if (el) el.onchange = () => { location.hash = f(el.value); }; }
   const rc = document.getElementById('rchap'); if (rc) rc.onchange = () => { location.hash = readLink(book + '.' + rc.value); };
   drawRail(); drawPanel();
