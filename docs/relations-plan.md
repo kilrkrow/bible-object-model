@@ -1,6 +1,6 @@
 # Plan: relationships for the whole Bible, Gospels first
 
-**Status:** slices 0, 1 and 2 built (Mark's names: `reports/mark-review.md`), and the names of slices 6 and 7 (Matthew and Luke: `reports/matthew-review.md`, `reports/luke-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
+**Status:** slices 0, 1 and 2 built (Mark's names: `reports/mark-review.md`), and the names of slices 6 to 8 (Matthew, Luke and John: `reports/matthew-review.md`, `reports/luke-review.md`, `reports/john-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
 
 ## Why
 

@@ -76,7 +76,7 @@ jesus,Matt.24.23,drop,,"'Lo, here is Christ, or there': the title as false claim
 judah,Matt.2.6,retarget,judah-land,"'in the land of Juda ... among the princes of Juda': the territory, not the patriarch"
 judah,Matt.27.37,retarget,jews,"'THE KING OF THE JEWS', in capitals: the people (Jews), as in Mark 15:26"
 sheol,Matt.23.25,move,Matt.23.15,TIPNR's reference to 23:25 has no 'hell'; the verse it means is 23:15 'twofold more the child of hell'
-john,Matt.16.17,drop,,"'Simon Barjona' (son of Jona): the KJV writes it as one word, linked to Peter, as TIPNR's Peter record does; the father has no word of his own here"
+jona-father-of-peter,Matt.16.17,drop,,"'Simon Barjona' (son of Jona): the KJV writes it as one word, linked to Peter, as TIPNR's Peter record does; the father has no word of his own here"
 a-wife-of-peter,Matt.8.14,drop,,"'Peter's house ... his wife's mother': the KJV does not name Peter's wife, so she is no name mention"
 motherinlaw-of-peter,Matt.8.14,drop,,"'his wife's mother': the KJV does not name her, so she is no name mention; she needs an unnamed id (curation/unnamed.csv) before Matthew's relationships are added"
 akeldama,Matt.27.7,drop,,'the potter's field': the KJV does not use the name Aceldama here
@@ -129,3 +129,23 @@ jesus,Luke.4.12,surface,Jesus,'Jesus answering said ... Thou shalt not tempt the
 jesus,Luke.10.21,surface,Jesus,"'Jesus rejoiced ... I thank thee, O Father, Lord of heaven and earth': only 'Jesus' is his; 'Lord' is the Father"
 jesus,Luke.2.26,surface,Christ,"'before he had seen the Lord's Christ': 'Christ' is Jesus; 'the Lord's' is God's, whose anointed he is"
 jews,Luke.23.38,add,JEWS,"THIS IS THE KING OF THE JEWS, in capitals; TIPNR has no reference here"
+jesus,John.4.46,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.6.14,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.7.50,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.8.20,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.8.21,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.9.1,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.11.45,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,John.4.42,add,Christ,"'this is indeed the Christ, the Saviour of the world': the KJV (Textus Receptus) reads 'the Christ'; TIPNR follows a Greek text without it"
+jesus,John.6.69,add,Christ,"'thou art that Christ, the Son of the living God': the KJV (Textus Receptus) reading; TIPNR follows a Greek text that reads 'the Holy One of God'"
+pilate,John.19.5,add,,KJV (Textus Receptus) names Pilate here ('And Pilate saith unto them'); TIPNR follows a Greek text without the name
+aramaic,John.20.16,drop,,"'Rabboni; which is to say, Master': the Greek says she spoke in Hebrew (Aramaic), which the KJV does not translate; no word in the verse names the language"
+daughter-of-annas,John.18.13,drop,,'he was father in law to Caiaphas': the KJV does not name Annas's daughter
+judah,John.19.19,retarget,jews,"'THE KING OF THE JEWS', in capitals: the people (Jews), as in Mark 15:26"
+judah,John.3.22,retarget,judea,"'into the land of Judaea': the KJV spells it Judaea, the Roman province, as everywhere else in John"
+rabbi,John.4.31,drop,,KJV translates Rabbi as 'Master'; not a name token
+rabbi,John.9.2,drop,,KJV translates Rabbi as 'Master'; not a name token
+rabbi,John.11.8,drop,,KJV translates Rabbi as 'Master'; not a name token
+sabbath,John.20.1,surface,week,"KJV: 'The first day of the week' (Greek sabbaton), as in Acts 20:7"
+sabbath,John.20.19,surface,week,"KJV: 'the first day of the week' (Greek sabbaton), as in Acts 20:7"
+sheep-gate,John.5.2,surface,sheep market,KJV: 'by the sheep market a pool': TIPNR's Sheep Gate (Nehemiah 3:1); the KJV writes it in lower case and supplies 'market' for the Greek 'sheep (gate)'
