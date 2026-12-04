@@ -110,8 +110,10 @@ def check_ends(s, o, ref, mset):
     return [f"{k} has no mention at {ref}" for k in (s, o) if (k, ref) not in mset]
 
 
-def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(), curated=()):
-    """Check the rows of one curation/drafts/<Book>.csv file.
+def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(), curated=(), bases=DRAFT_BASES,
+                     folder="drafts"):
+    """Check the rows of one curation/drafts/<Book>.csv file (or, with bases=(PATTERN_BASIS,) and folder="patterns",
+    one curation/patterns/<Book>.csv file a script wrote: the same format and checks).
 
     -> (edges, problems), each edge a dict ready for layers.add_edge. Rules (docs/relations-plan.md):
       - basis is `drafted` or `drafted+pronoun`; the type is in edge_types.csv; both ids exist;
@@ -119,6 +121,8 @@ def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(
       - `drafted`: both ends are mentioned in that verse;
       - `drafted+pronoun`: `antecedent` is `<id>@<ref>`; that id is one end and is mentioned at that ref, which is the
         same verse or the one before; the other end is mentioned in the verse; the quote holds a pronoun;
+      - `pattern`: both ends are mentioned in the verse, or, with an `antecedent`, as for `drafted+pronoun` but with no
+        pronoun needed (Luke 3: "Which was the son of Matthat" names the son at the end of the verse before);
       - a draft is not also a curated edge, and not one a person already rejected.
     """
     problems, edges = [], []
@@ -127,10 +131,10 @@ def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(
     for i, r in enumerate(rows, 2):
         s, t, o, ref = (r.get(k, "").strip() for k in ("subject", "type", "object", "ref"))
         quote, basis = r.get("quote", ""), (r.get("basis") or "").strip()
-        where = f"drafts/{fname} line {i} ({s} {t} {o} {ref})"
+        where = f"{folder}/{fname} line {i} ({s} {t} {o} {ref})"
         bad = []
-        if basis not in DRAFT_BASES:
-            bad.append(f"basis must be one of {', '.join(DRAFT_BASES)}, not {basis!r}")
+        if basis not in bases:
+            bad.append(f"basis must be one of {', '.join(bases)}, not {basis!r}")
         if t not in types:
             bad.append(f"type {t!r} is not in curation/edge_types.csv")
         bad += [f"unknown id {k!r}" for k in (s, o) if k not in ents]
@@ -140,11 +144,11 @@ def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(
         elif not quote or quote not in text:
             bad.append(f"quote not in {ref}: {quote!r}")
         attrs = {}
-        if text is not None:
-            if basis == "drafted":
+        ant = (r.get("antecedent") or "").strip()
+        if text is not None and basis in bases:
+            if basis == "drafted" or (basis == PATTERN_BASIS and not ant):
                 bad += check_ends(s, o, ref, mset)
-            elif basis == "drafted+pronoun":
-                ant = (r.get("antecedent") or "").strip()
+            elif basis in ("drafted+pronoun", PATTERN_BASIS):
                 m = re.fullmatch(r"([a-z0-9-]+)@(\S+)", ant)
                 if not m:
                     bad.append(f"antecedent must be <id>@<ref>, not {ant!r}")
@@ -159,18 +163,18 @@ def check_draft_rows(rows, fname, vtext, ents, types, mset, prev_ref, rejected=(
                     else:
                         other = o if aid == s else s
                         bad += check_ends(other, other, ref, mset)[:1]
-                        if not {w.lower() for w in WORD_RE.findall(quote)} & PRONOUNS:
+                        if basis == "drafted+pronoun" and not {w.lower() for w in WORD_RE.findall(quote)} & PRONOUNS:
                             bad.append("basis drafted+pronoun but the quote has no pronoun")
                         attrs = {"antecedent": ant}
         if (s, t, o, ref) in curated:
-            bad.append("already in curation/edges.csv; remove the draft row when promoting it")
+            bad.append(f"already in curation/edges.csv; remove the {folder} row when promoting it")
         if (s, t, o, ref) in rejected:
             bad.append("listed in curation/drafts/rejected.csv")
         if bad:
             problems += [f"{where}: {b}" for b in bad]
             continue
         edges.append({"subject": s, "type": t, "object": o, "ref": ref, "quote": quote, "basis": basis,
-                      "source": f"drafts/{fname}", "note": (r.get("reason") or "").strip(), "attrs": attrs or None})
+                      "source": f"{folder}/{fname}", "note": (r.get("reason") or "").strip(), "attrs": attrs or None})
     return edges, problems
 
 

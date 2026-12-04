@@ -1,6 +1,6 @@
 # Plan: relationships for the whole Bible, Gospels first
 
-**Status:** slices 0, 1, 2 and 3 built (Mark's names: `reports/mark-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
+**Status:** slices 0, 1, 2, 3 and 5 built (Mark's names: `reports/mark-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
 
 ## Why
 
@@ -124,6 +124,10 @@ relationship itself.
 | 9 | Graph scale: open centred on a search result with its neighbours (one or two hops); a book filter; drafted edges shown dashed | the page stays responsive with 5,000+ edges; Jesus's neighbourhood loads from the search box |
 
 Slice 9 can run alongside 2–4, because today's graph draws everything at once and won't cope with thousands of edges.
+
+Slice 5 is `build/genealogy.py` (see `curation/patterns/README.md`). It finds 145 links in Matthew 1, Luke 3 and
+Genesis 5 and 11, and reproduces the nine "begat" rows of Ruth 4:18-22 exactly. Until Matthew, Luke and Genesis are
+name-indexed, those links wait in `curation/patterns/waiting.csv`; rerun the script after indexing to load them.
 
 ## The Mark gold set (written before the draft pass is run)
 

@@ -429,6 +429,20 @@ def build(db, src, root, read_csv):
             add_edge(e["subject"], e["type"], e["object"], e["ref"], e["quote"], e["basis"], e["source"], e["note"],
                      attrs=e["attrs"])
 
+    # --- pattern edges: curation/patterns/<Book>.csv, written by build/genealogy.py from "X begat Y" and Luke 3's
+    # "which was the son of"; the same format and checks as drafts, basis `pattern`. waiting.csv lists the links whose
+    # names are not indexed yet: it is a list for people, not an input.
+    for f in sorted((root / "curation/patterns").glob("*.csv")):
+        if f.name == "waiting.csv":
+            continue
+        _, rows = drafts.read_commented_csv(f)
+        pe, ps = drafts.check_draft_rows(rows, f.name, indexed_text, ents, types, mset, prev.get, rejected, curated_keys,
+                                         bases=(drafts.PATTERN_BASIS,), folder="patterns")
+        problems += ps
+        for e in pe:
+            add_edge(e["subject"], e["type"], e["object"], e["ref"], e["quote"], e["basis"], e["source"], e["note"],
+                     attrs=e["attrs"])
+
     # --- words of Jesus (red letter) in Acts and John
     rl = parse_osis(src / "kjv-redletter" / "eng-kjv.osis.xml", set(TOKEN_BOOKS))
     utter = {}
