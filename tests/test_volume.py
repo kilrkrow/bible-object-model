@@ -72,6 +72,38 @@ def test_page_stores_no_images_and_searches_by_wikidata_id():
     assert not list(VOL.glob("*.jpg")) and not list(VOL.glob("*.png"))
 
 
+def test_images_search_depicts_first_and_category_only_when_thin():
+    page = (VOL / "index.html").read_text(encoding="utf-8")
+    depicts, category = page.index("haswbstatement:P180=${q}"), page.index("incategory:")
+    assert depicts < category
+    assert "if (tagged.length < ENOUGH && info.cat)" in page  # the category is a fallback, ranked after depicts
+
+
+def test_crowded_labels_are_hidden_by_rank():
+    page = (VOL / "index.html").read_text(encoding="utf-8")
+    assert "function declutter()" in page and ".lbl.culled{visibility:hidden}" in page
+    assert "b.dataset.rank = rank" in page
+
+
+def _run_snippet(start, end, body):
+    page = (VOL / "index.html").read_text(encoding="utf-8")
+    snippet = page[page.index(start):page.index(end)]
+    r = subprocess.run(["node", "-e", snippet + body], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's filters")
+def test_image_noise_filter_drops_flags_and_folds_photo_batches():
+    f = lambda t: {"title": t, "file": f"File:{t}.jpg"}  # noqa: E731
+    files = [f("Flag of Antioque"), f("Drapeau Palestinien de Jérusalem"), f("Pauly-Wissowa XII,2, 2515"),
+             f("Medina gate, Antioch")] + [f(f"Jerusalem, 21 December 2025 {i}") for i in range(10)]
+    got = _run_snippet("// Files that turn up", "const ENOUGH",
+                       f"console.log(JSON.stringify(tidier()({json.dumps(files)}).map(x => x.title)))")
+    assert got == ["Medina gate, Antioch", "Jerusalem, 21 December 2025 0", "Jerusalem, 21 December 2025 1",
+                   "Jerusalem, 21 December 2025 2"]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node to parse the page script")
 def test_volume_script_parses():
     page = (VOL / "index.html").read_text(encoding="utf-8")
