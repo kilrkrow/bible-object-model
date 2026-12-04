@@ -33,6 +33,7 @@ a{color:var(--graph)}
 .lbl.thread{font-size:14px;font-weight:600}
 .lbl.focus{color:var(--search)}
 .lbl.dim{opacity:.5}
+.lbl.culled{visibility:hidden}
 .hud{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));right:16px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .hud > *{pointer-events:auto}
 .title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -227,10 +228,27 @@ async function commonsQuery(part) {
             cats: strip(m.Categories?.value)};
   }).filter(x => x.thumb && /^image\//.test(x.mime));
 }
-async function commonsCategory(q) {
-  const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
-  return j.entities?.[q]?.claims?.P373?.[0]?.mainsnak?.datavalue?.value || null;
+// The place's Commons category (P373) and English label, read once per Wikidata ID
+const WD = {};
+const wikidata = q => WD[q] ||= fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims|labels&languages=en&format=json&origin=*`)
+  .then(r => r.json()).then(j => {
+    const e = j.entities?.[q] || {};
+    return {cat: e.claims?.P373?.[0]?.mainsnak?.datavalue?.value || null, label: e.labels?.en?.value || null};
+  }).catch(e => { delete WD[q]; throw e; });
+// Files that turn up under a place but do not show it: flags, emblems, souvenirs, scanned encyclopedia pages
+const NOISE = /\b(flags?|drapeau|bandera|flagge|bandiera|logos?|coat of arms|blason|wappen|stemma|emblem|insignia|seal of|lapel pin|badge|newspaper|poster|book cover|postage stamp|infobox|locator|location map)\b|pauly|realencyclop/i;
+// "Jerusalem, 21 December 2025 07", "... 08", "... 09": one photographer's batch counts as one series
+const seriesKey = x => x.title.toLowerCase().replace(/\(.*?\)|[\d_.,:-]+|\b(january|february|march|april|may|june|july|august|september|october|november|december|img|dsc[a-z]*)\b/g, " ").replace(/\s+/g, " ").trim();
+function tidier(perSeries = 3) {
+  const seen = new Set(), series = {};
+  return list => list.filter(x => {
+    if (seen.has(x.file) || NOISE.test(x.title + " " + x.file)) return false;
+    seen.add(x.file);
+    const k = seriesKey(x);
+    return (series[k] = (series[k] || 0) + 1) <= perSeries;
+  });
 }
+const ENOUGH = 20;   // depicts hits needed before the category search is left out
 const kindOf = x => /\bmaps?\b|\bplans?\b/i.test(x.title + " " + x.cats) ? "Maps, plans and drawings"
   : (x.year && x.year < 1900) || /engraving|painting|lithograph|etching|woodcut|illustration|\bprints?\b/i.test(x.cats + " " + x.title) ? "Old prints and paintings"
   : x.mime === "image/jpeg" ? "Photographs" : "Maps, plans and drawings";
@@ -244,11 +262,23 @@ async function imagesKids(n) {
   }
   const q = p.links.wikidata?.id;
   if (!q) return kids.concat(node("Image search", "empty", {why: `${p.name} has no Wikidata ID yet, so there is nothing exact to search by. A keyword search would bring back every other place with the same name.`}));
-  const [tagged, cat] = await Promise.all([commons(`haswbstatement:P180=${q}`), commonsCategory(q)]);
-  const inCat = cat ? await commons(`incategory:"${cat.replace(/"/g, "")}"`, 40) : [];
-  const seen = new Set(), all = [];
-  for (const [list, how] of [[tagged, "tagged as showing this place"], [inCat, `in the Commons category “${cat}”`]])
-    for (const x of list) if (!seen.has(x.file)) { seen.add(x.file); all.push({...x, how}); }
+  // Depicts first: files whose structured data says they show this Wikidata item. Those that also name the place
+  // come first (Commons ranks them by relevance); the rest of the depicts hits follow if the first search is thin.
+  // Only when depicts finds little does the Commons category come in, ranked last and only files that name the place.
+  const tidy = tidier(), name = p.name.replace(/"/g, "");
+  const [named, info] = await Promise.all([commons(`haswbstatement:P180=${q} "${name}"`, 50), wikidata(q).catch(() => ({}))]);
+  let tagged = tidy(named);
+  if (tagged.length < ENOUGH) tagged = tagged.concat(tidy(await commons(`haswbstatement:P180=${q}`, 50)));
+  const sources = [`files tagged as depicting ${q}`];
+  let inCat = [];
+  if (tagged.length < ENOUGH && info.cat) {
+    const words = [name, info.label, info.cat].filter(Boolean).map(w => w.toLowerCase().split(/[ ,(]/)[0]);
+    inCat = tidy((await commons(`incategory:"${info.cat.replace(/"/g, "")}"`, 40))
+      .filter(x => words.some(w => (x.title + " " + x.file).toLowerCase().includes(w))));
+    sources.push(`files in the category “${info.cat}” that name the place (ranked after them)`);
+  }
+  const all = tagged.map(x => ({...x, how: "tagged on Commons as showing this place"}))
+    .concat(inCat.map(x => ({...x, how: `in the Commons category “${info.cat}”, which is looser than a depicts tag`})));
   const groups = {};
   for (const x of all) (groups[kindOf(x)] ||= []).push(x);
   for (const g of ["Photographs", "Old prints and paintings", "Maps, plans and drawings"]) {
@@ -257,7 +287,7 @@ async function imagesKids(n) {
       ? node(g, "search", {count: xs.length, imgs: xs, kids: xs.slice(0, 14).map(x => node(x.title.length > 34 ? x.title.slice(0, 32) + "…" : x.title, "search", {img: x}))})
       : node(g, "empty", {count: 0, why: `The search found no ${g.toLowerCase()} for ${p.name}.`}));
   }
-  n.searchNote = `Searched Wikimedia Commons live for files tagged as depicting ${q}${cat ? ` and files in the category “${cat}”` : ""}: ${all.length} found.`;
+  n.searchNote = `Searched Wikimedia Commons live for ${sources.join(", then ")}: ${all.length} kept, after leaving out flags, emblems and repeats from one photo batch.`;
   return kids;
 }
 
@@ -305,13 +335,20 @@ function placeKids(n, parent, depth) {
     });
     return;
   }
-  const d = n.pos.clone().sub(parent.pos).normalize();
-  const up = Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0);
-  const u = new THREE.Vector3().crossVectors(d, up).normalize(), w = new THREE.Vector3().crossVectors(d, u).normalize();
-  const L = 40 * Math.pow(0.8, depth - 1), R = kids.length === 1 ? 0 : Math.min(46, 9 + kids.length * 3.4);
-  kids.forEach((k, i) => {
-    const a = (i / kids.length) * Math.PI * 2 + 0.6;
-    k.pos = n.pos.clone().add(d.clone().multiplyScalar(L)).add(u.clone().multiplyScalar(Math.cos(a) * R)).add(w.clone().multiplyScalar(Math.sin(a) * R * 0.8));
+  // Fan the children out across the screen as it is seen now, on an arc that opens away from the parent, so that they
+  // do not stack behind one another (a ring around the thread collapses to a line when the thread points at the camera).
+  // The arc widens and its radius grows with the number of children, keeping neighbours about 14 units apart.
+  camera.updateMatrixWorld();
+  const right = V3(0, 0, 0).setFromMatrixColumn(camera.matrixWorld, 0), up = V3(0, 0, 0).setFromMatrixColumn(camera.matrixWorld, 1);
+  const view = V3(0, 0, 0).setFromMatrixColumn(camera.matrixWorld, 2);
+  const d = n.pos.clone().sub(parent.pos), sx = d.dot(right), sy = d.dot(up);
+  const a0 = Math.hypot(sx, sy) > 1e-3 * d.length() ? Math.atan2(sy, sx) : Math.PI / 2;
+  const k = kids.length, L = 40 * Math.pow(0.8, depth - 1);
+  const span = k === 1 ? 0 : Math.min(Math.PI * 1.25, (k - 1) * 0.5), r = k === 1 ? L : Math.max(L, (k - 1) * 14 / span);
+  kids.forEach((kid, i) => {
+    const a = a0 + (k === 1 ? 0 : span * (i / (k - 1) - 0.5));
+    kid.pos = n.pos.clone().add(right.clone().multiplyScalar(Math.cos(a) * r)).add(up.clone().multiplyScalar(Math.sin(a) * r))
+      .add(view.clone().multiplyScalar((i % 2 ? 1 : -1) * r * 0.1));
   });
 }
 
@@ -367,9 +404,10 @@ function dot(n, size, dim) {
   m.position.copy(n.pos); m.userData.node = n;
   return m;
 }
-function label(n, cls, dim) {
+function label(n, cls, dim, rank) {
   const b = document.createElement("button");
   b.className = `lbl ${cls}${dim ? " dim" : ""}${n === path[path.length - 1] ? " focus" : ""}`;
+  b.dataset.rank = rank;
   const count = n.count != null ? `${n.count}` : "";
   const small = n.small || count;
   b.innerHTML = esc(n.label) + (small ? `<small>${esc(small)}</small>` : "");
@@ -383,10 +421,12 @@ function draw() {
   while (world.children.length) world.remove(world.children[0]);
   const focus = path[path.length - 1];
   const sizes = [16, 9, 6.5, 5, 4.2];
+  // which label wins when two overlap on screen: the open path, then what it just fanned out, then the six threads
+  const rank = (n, depth, parent, dim) => path.includes(n) ? 5 : parent === focus ? 4 : depth === 1 ? 3 : dim ? 1 : 2;
   const add = (n, depth, parent, dim) => {
     if (parent) world.add(lineBetween(parent.pos, n.pos, n.basis, dim));
     world.add(dot(n, sizes[Math.min(depth, 4)], dim));
-    world.add(label(n, depth === 0 ? "root" : depth === 1 ? "thread" : "", dim));
+    world.add(label(n, depth === 0 ? "root" : depth === 1 ? "thread" : "", dim, rank(n, depth, parent, dim)));
   };
   add(root, 0, null, false);
   for (const k of root.kids) add(k, 1, root, path.length > 1 && path[1] !== k);
@@ -562,6 +602,21 @@ function loop() {
   }
   controls.update();
   renderer.render(scene, camera); labels.render(scene, camera);
+  if (++frame % 6 === 0) declutter();
+}
+// Hide any label that overlaps one ranked above it. Its dot stays, and stays clickable; turning the volume brings it back.
+let frame = 0;
+function declutter() {
+  const els = [...document.querySelectorAll("#labels .lbl")].filter(e => e.style.display !== "none");
+  els.sort((a, b) => b.dataset.rank - a.dataset.rank);
+  // the place picker, the path and the legend count as labels already placed
+  const kept = [...document.querySelectorAll(".hud .title > *, #crumbs > *, #legend > *")].map(e => e.getBoundingClientRect());
+  for (const e of els) {
+    const r = e.getBoundingClientRect();
+    const hit = r.width > 0 && kept.some(k => r.left < k.right - 2 && r.right > k.left + 2 && r.top < k.bottom - 2 && r.bottom > k.top + 2);
+    e.classList.toggle("culled", hit);
+    if (!hit && r.width > 0) kept.push(r);
+  }
 }
 Promise.all([fetch("data.json").then(r => r.json()), fetch("land.json").then(r => r.json())]).then(([d, land]) => {
   D = d; LAND = land;
