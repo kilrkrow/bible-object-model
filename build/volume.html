@@ -249,45 +249,142 @@ function tidier(perSeries = 3) {
   });
 }
 const ENOUGH = 20;   // depicts hits needed before the category search is left out
-const kindOf = x => /\bmaps?\b|\bplans?\b/i.test(x.title + " " + x.cats) ? "Maps, plans and drawings"
-  : (x.year && x.year < 1900) || /engraving|painting|lithograph|etching|woodcut|illustration|\bprints?\b/i.test(x.cats + " " + x.title) ? "Old prints and paintings"
-  : x.mime === "image/jpeg" ? "Photographs" : "Maps, plans and drawings";
+const PHOTO = "Photographs", ART = "Prints, paintings and objects", MAPS = "Maps, plans and drawings";
+const kindOf = x => /\bmaps?\b|\bplans?\b/i.test(x.title + " " + x.cats) ? MAPS
+  : (x.year && x.year < 1900) || /engraving|painting|lithograph|etching|woodcut|illustration|\bprints?\b/i.test(x.cats + " " + x.title) ? ART
+  : x.mime === "image/jpeg" ? PHOTO : MAPS;
+async function commonsSearch(p, q, info) {
+  // Depicts first: files whose structured data says they show this Wikidata item. Those that also name the place
+  // come first (Commons ranks them by relevance); the rest of the depicts hits follow if the first search is thin.
+  // Only when depicts finds little does the Commons category come in, ranked last and only files that name the place.
+  const tidy = tidier(), name = p.name.replace(/"/g, "");
+  let tagged = tidy(await commons(`haswbstatement:P180=${q} "${name}"`, 50));
+  if (tagged.length < ENOUGH) tagged = tagged.concat(tidy(await commons(`haswbstatement:P180=${q}`, 50)));
+  const what = [`files tagged as depicting ${q}`];
+  let inCat = [];
+  if (tagged.length < ENOUGH && info.cat) {
+    const words = [name, info.label, info.cat].filter(Boolean).map(w => w.toLowerCase().split(/[ ,(]/)[0]);
+    inCat = tidy((await commons(`incategory:"${info.cat.replace(/"/g, "")}"`, 40))
+      .filter(x => words.some(w => (x.title + " " + x.file).toLowerCase().includes(w))));
+    what.push(`files in the category “${info.cat}” that name the place (ranked after them)`);
+  }
+  const src = {source: "Wikimedia Commons"};
+  const items = tagged.map(x => ({...x, ...src, kind: kindOf(x), how: "tagged on Commons as showing this place"}))
+    .concat(inCat.map(x => ({...x, ...src, kind: kindOf(x), how: `in the Commons category “${info.cat}”, which is looser than a depicts tag`})));
+  return {items, note: `Wikimedia Commons, ${what.join(", then ")}, leaving out flags, emblems and repeats from one photo batch`};
+}
+
+/* ------------------------------------------------------------------ live search of other open collections
+   Each is keyless and answers cross-origin, and each result carries its own credit and licence. Queries are built from
+   the place's name and its Wikidata label, never loose keywords. Nothing is stored: results live only in this page. */
+const getJSON = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`); return r.json(); };
+const yearOf = s => +((String(s || "").match(/\b(1[0-9]{3}|[5-9][0-9]{2})\b/) || [])[1] || 0);
+// "Saint Margaret of Antioch", "Severus, Bishop of Antioch": a person named after the place, not the place
+const PLACEWORD = /^(battle|siege|fall|taking|capture|sack|destruction|view|views|map|plan|walls?|gate|ruins?|city|port|bay|gulf|harbou?r|temple|church|road|environs|bridge|plain|mount|valley|river|lake|sea|coast|kingdom|province|patriarchate)$/i;
+function namesPerson(title, word) {
+  if (/\b(saint|st\.|ste\.|san|santa|sainte|hl\.)\s/i.test(title)) return true;
+  const m = title.match(new RegExp(`([A-Za-z]+),?\\s+(?:the\\s+\\w+\\s+)?of\\s+${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"));
+  return !!m && !PLACEWORD.test(m[1]);
+}
+
+// The Metropolitan Museum of Art: open-access objects (public domain, CC0), searched by name, at most 15 looked up.
+// images.metmuseum.org sends no cross-origin header, so these show in the panel but float as plain dots in the volume.
+async function metSearch(p, terms) {
+  const ids = [];
+  for (const t of terms) {
+    const j = await getJSON(`https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&limit=30&q=${encodeURIComponent(t)}`);
+    for (const id of j.objectIDs || []) if (!ids.includes(id)) ids.push(id);
+  }
+  const objs = await Promise.all(ids.slice(0, 15).map(id => getJSON(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`).catch(() => null)));
+  return objs.filter(o => o && o.isPublicDomain && o.primaryImageSmall && !terms.some(t => namesPerson(o.title, t))).map(o => ({
+    title: o.title, file: `met:${o.objectID}`, thumb: o.primaryImageSmall, big: o.primaryImageSmall, cors: false, page: o.objectURL,
+    artist: o.artistDisplayName || o.culture || "", date: o.objectDate, year: yearOf(o.objectDate),
+    licence: "Public domain (The Met Open Access, CC0)", credit: `The Metropolitan Museum of Art, ${o.creditLine}`.replace(/,\s*$/, ""),
+    source: "The Met", kind: /\bmaps?\b|\bplans?\b/i.test(o.title + " " + o.classification) ? MAPS : ART,
+    how: "a result of The Met's own search for the place's name"}));
+}
+
+// Library of Congress: maps, photographs and prints filed under the place (its location facet), dated 1400 to 1950.
+// loc.gov allows about 20 API calls a minute, so this is one call per place. Every place in the volume lies between
+// 12°W and 62°E, so anything filed under the United States is another place of the same name.
+async function locSearch(p, terms) {
+  const out = [];
+  for (const t of terms.slice(0, 1)) {
+    const j = await getJSON(`https://www.loc.gov/search/?q=${encodeURIComponent(t)}&fa=location:${encodeURIComponent(t.toLowerCase())}|online-format:image&dates=1400/1950&fo=json&c=40&at=results`);
+    for (const x of j.results || []) {
+      const fmt = (x.original_format || []).join(" "), img = (x.image_url || []).find(u => /\.(jpg|gif)/.test(u));
+      if (!img || !/map|photo/.test(fmt) || (x.location || []).includes("united states")) continue;
+      const it = x.item || {}, adv = [].concat(it.rights_advisory || []).join(" ");
+      out.push({title: x.title, file: `loc:${x.id}`, thumb: img.split("#")[0], big: ((x.image_url || []).slice(-1)[0] || img).split("#")[0],
+        page: x.url || x.id, artist: [].concat(x.contributor || it.contributors || []).slice(0, 2).join("; "), date: x.date || "", year: yearOf(x.date),
+        licence: adv || (/map/.test(fmt) ? "Geography and Map Division: free to use and reuse unless a rights advisory says otherwise" : "No rights advisory given; see the item page"),
+        credit: "Library of Congress", source: "Library of Congress",
+        kind: /map/.test(fmt) ? MAPS : /photograph|negative|lantern/i.test((it.genre || []).join(" ") + " " + (it.medium || []).join(" ") + " " + (x.description || []).join(" ")) ? PHOTO : ART,
+        how: `filed by the Library of Congress under the location “${t}”`});
+    }
+  }
+  return out;
+}
+
+// David Rumsey Map Collection: historical maps whose record names the place. CC BY-NC-SA 3.0 for the collection as a
+// whole. Its image server sends no cross-origin header, so these show in the panel but float as plain dots in the volume.
+async function rumseySearch(p, terms) {
+  const out = [], seen = new Set();
+  for (const t of terms) {
+    const j = await getJSON(`https://www.davidrumsey.com/luna/servlet/as/search?q=${encodeURIComponent(t)}&lc=RUMSEY~8~1&os=0&bs=20`);
+    for (const x of j.results || []) {
+      const f = Object.assign({}, ...(x.fieldValues || [])), one = k => [].concat(f[k] || [])[0] || "";
+      if (seen.has(x.id) || /^(text|covers?)\b/i.test(x.displayName) || /united states/i.test(one("Country"))) continue;
+      seen.add(x.id);
+      out.push({title: x.displayName || one("Short Title"), file: `rumsey:${x.id}`, thumb: x.urlSize2, big: x.urlSize3 || x.urlSize2, cors: false,
+        page: `https://www.davidrumsey.com/luna/servlet/detail/${x.id}`, artist: one("Author"), date: one("Date"), year: yearOf(one("Date")),
+        licence: "CC BY-NC-SA 3.0 (the collection's licence)", credit: "David Rumsey Map Collection, David Rumsey Map Center, Stanford Libraries",
+        source: "David Rumsey Map Collection", kind: MAPS, how: "a result of the David Rumsey collection's own search for the place's name"});
+    }
+  }
+  return out;
+}
+
+const SOURCES = [["Wikimedia Commons", null], ["The Met", metSearch], ["Library of Congress", locSearch], ["David Rumsey Map Collection", rumseySearch]];
+// one source after another, so that the first screenful of a group is not all from one place
+function interleave(xs) {
+  const by = {};
+  for (const x of xs) (by[x.source] ||= []).push(x);
+  const lists = Object.values(by), out = [];
+  for (let i = 0; out.length < xs.length; i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+}
 async function imagesKids(n) {
   const p = n.place, kids = [];
   if (p.photo) {
     // ask the API for the file's thumbnail: upload.wikimedia.org allows cross-origin use, so it can texture a sprite
     const [x] = await commonsTitles([`File:${p.photo.file}`]).catch(() => []);
     kids.push(node("OpenBible's photo", "link", {small: "chosen by OpenBible",
-      img: {...(x || {thumb: null}), title: p.photo.desc, artist: p.photo.credit, page: p.photo.page}}));
+      img: {...(x || {thumb: null}), title: p.photo.desc, artist: p.photo.credit, page: p.photo.page, source: "Wikimedia Commons"}}));
   }
   const q = p.links.wikidata?.id;
   if (!q) return kids.concat(node("Image search", "empty", {why: `${p.name} has no Wikidata ID yet, so there is nothing exact to search by. A keyword search would bring back every other place with the same name.`}));
-  // Depicts first: files whose structured data says they show this Wikidata item. Those that also name the place
-  // come first (Commons ranks them by relevance); the rest of the depicts hits follow if the first search is thin.
-  // Only when depicts finds little does the Commons category come in, ranked last and only files that name the place.
-  const tidy = tidier(), name = p.name.replace(/"/g, "");
-  const [named, info] = await Promise.all([commons(`haswbstatement:P180=${q} "${name}"`, 50), wikidata(q).catch(() => ({}))]);
-  let tagged = tidy(named);
-  if (tagged.length < ENOUGH) tagged = tagged.concat(tidy(await commons(`haswbstatement:P180=${q}`, 50)));
-  const sources = [`files tagged as depicting ${q}`];
-  let inCat = [];
-  if (tagged.length < ENOUGH && info.cat) {
-    const words = [name, info.label, info.cat].filter(Boolean).map(w => w.toLowerCase().split(/[ ,(]/)[0]);
-    inCat = tidy((await commons(`incategory:"${info.cat.replace(/"/g, "")}"`, 40))
-      .filter(x => words.some(w => (x.title + " " + x.file).toLowerCase().includes(w))));
-    sources.push(`files in the category “${info.cat}” that name the place (ranked after them)`);
-  }
-  const all = tagged.map(x => ({...x, how: "tagged on Commons as showing this place"}))
-    .concat(inCat.map(x => ({...x, how: `in the Commons category “${info.cat}”, which is looser than a depicts tag`})));
+  const info = await wikidata(q).catch(() => ({}));
+  const terms = [...new Set([p.name, info.label].filter(Boolean))];
+  const runs = await Promise.allSettled(SOURCES.map(([, f]) => f ? f(p, terms) : commonsSearch(p, q, info)));
+  const all = [], said = [];
+  runs.forEach((r, i) => {
+    const name = SOURCES[i][0];
+    if (r.status === "rejected") { said.push(`${name} did not answer (${r.reason?.message || r.reason})`); return; }
+    const items = Array.isArray(r.value) ? tidier()(r.value) : r.value.items;
+    all.push(...items);
+    said.push(`${name}: ${items.length}${r.value.note ? ` (${r.value.note.replace(/^Wikimedia Commons, /, "")})` : ""}`);
+  });
   const groups = {};
-  for (const x of all) (groups[kindOf(x)] ||= []).push(x);
-  for (const g of ["Photographs", "Old prints and paintings", "Maps, plans and drawings"]) {
-    const xs = groups[g] || [];
+  for (const x of all) (groups[x.kind] ||= []).push(x);
+  for (const g of [PHOTO, ART, MAPS]) {
+    const xs = interleave(groups[g] || []);
     kids.push(xs.length
-      ? node(g, "search", {count: xs.length, imgs: xs, kids: xs.slice(0, 14).map(x => node(x.title.length > 34 ? x.title.slice(0, 32) + "…" : x.title, "search", {img: x}))})
+      ? node(g, "search", {count: xs.length, imgs: xs, small: `${xs.length} · ${new Set(xs.map(x => x.source)).size} source${new Set(xs.map(x => x.source)).size > 1 ? "s" : ""}`,
+          kids: xs.slice(0, 14).map(x => node(x.title.length > 34 ? x.title.slice(0, 32) + "…" : x.title, "search", {img: x}))})
       : node(g, "empty", {count: 0, why: `The search found no ${g.toLowerCase()} for ${p.name}.`}));
   }
-  n.searchNote = `Searched Wikimedia Commons live for ${sources.join(", then ")}: ${all.length} kept, after leaving out flags, emblems and repeats from one photo batch.`;
+  n.searchNote = `Searched live, by the name “${terms.join("” and “")}” and Wikidata ID ${q}. ${said.join(". ")}.`;
   return kids;
 }
 
@@ -392,7 +489,7 @@ function lineBetween(a, b, basis, dim) {
 }
 function dot(n, size, dim) {
   let m;
-  if (n.img && n.img.thumb) {
+  if (n.img && n.img.thumb && n.img.cors !== false) {
     const t = texCache[n.img.thumb] ||= loader.load(n.img.thumb);
     m = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, opacity: dim ? 0.5 : 1, depthWrite: false}));
     m.scale.set(13, 13, 1);
@@ -536,10 +633,10 @@ function mapSvg(p, focusSite) {
     <text x="${W - 8}" y="${H - 8}" text-anchor="end" fill="var(--muted)" font-size="10" font-family="var(--f-mono)">${la0.toFixed(2)}°N ${lo0.toFixed(2)}°E</text></svg>`;
 }
 function imgHtml(x) {
-  const big = x.thumb.replace(/\/(\d+)px-/, "/800px-").replace(/width=\d+/, "width=800");
+  const big = x.big || x.thumb.replace(/\/(\d+)px-/, "/800px-").replace(/width=\d+/, "width=800");
   return `<figure class="photo"><img src="${esc(big)}" alt="${esc(x.title)}" onerror="this.src='${esc(x.thumb)}'">
-    <figcaption>${esc(x.title)}${x.artist ? ` · ${esc(x.artist)}` : ""}${x.date ? ` · ${esc(x.date)}` : ""}<br>${x.licence ? `Licence: ${esc(x.licence)} · ` : ""}<a href="${esc(x.page)}" target="_blank" rel="noopener">Open on Wikimedia Commons</a></figcaption></figure>
-    ${x.how ? `<p class="note">Found because it is ${esc(x.how)}. Nobody has checked that it shows the right place.</p>` : ""}`;
+    <figcaption>${esc(x.title)}${x.artist ? ` · ${esc(x.artist)}` : ""}${x.date ? ` · ${esc(x.date)}` : ""}<br>${x.credit ? `Credit: ${esc(x.credit)}<br>` : ""}${x.licence ? `Licence: ${esc(x.licence)} · ` : ""}<a href="${esc(x.page)}" target="_blank" rel="noopener">Open at ${esc(x.source || "Wikimedia Commons")}</a></figcaption></figure>
+    ${x.how ? `<p class="note">Found by search, not checked: it is ${esc(x.how)}. Nobody has checked that it shows the right place.</p>` : ""}`;
 }
 function panel(n) {
   const P = $("#panel"), p = root.place;
@@ -552,12 +649,12 @@ function panel(n) {
     h += `<div class="links">${Object.entries(p.links).map(([s, l]) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${s === "wikidata" ? "Wikidata" : "Pleiades"} ${esc(l.id)}</a>`).join("")}</div>`;
     h += `<p class="note">${esc(D.sources)}</p>`;
   } else if (n.loading) {
-    h += `<p class="loading">Searching Wikimedia Commons…</p>`;
+    h += `<p class="loading">Searching Wikimedia Commons, The Met, the Library of Congress and the David Rumsey Map Collection…</p>`;
   } else if (n.img) {
     h += imgHtml(n.img);
   } else if (n.imgs) {
     h += `<p class="sub">${n.imgs.length} found by search. The volume shows the first ${Math.min(14, n.imgs.length)}.</p><div class="grid">` +
-      n.imgs.map((x, i) => `<button data-img="${i}" title="${esc(x.title)}"><img src="${esc(x.thumb)}" alt="${esc(x.title)}" loading="lazy"></button>`).join("") + `</div><div id="imgview"></div>`;
+      n.imgs.map((x, i) => `<button data-img="${i}" title="${esc(x.title)} · ${esc(x.source || "")}"><img src="${esc(x.thumb)}" alt="${esc(x.title)}" loading="lazy"></button>`).join("") + `</div><div id="imgview"></div>`;
   } else if (n.site || n.mapOf) {
     const s = n.site;
     h += mapSvg(n.mapOf, s);

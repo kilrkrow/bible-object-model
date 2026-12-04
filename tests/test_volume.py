@@ -104,6 +104,29 @@ def test_image_noise_filter_drops_flags_and_folds_photo_batches():
                    "Jerusalem, 21 December 2025 2"]
 
 
+def test_open_collections_are_searched_live_and_credited():
+    page = (VOL / "index.html").read_text(encoding="utf-8")
+    for host in ("collectionapi.metmuseum.org/public/collection/v1.1/search", "www.loc.gov/search/",
+                 "www.davidrumsey.com/luna/servlet/as/search"):
+        assert host in page
+    assert "apikey" not in page.lower() and "api_key" not in page.lower()  # keyless only
+    for fn in ("metSearch", "locSearch", "rumseySearch"):
+        body = page[page.index(f"async function {fn}("):]
+        body = body[:body.index("\n}\n")]
+        assert "licence:" in body and "credit:" in body and "source:" in body and "how:" in body, fn
+    attribution = (make_volume.ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    assert all(s in attribution for s in ("Metropolitan Museum", "Library of Congress", "David Rumsey"))
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's filters")
+def test_people_named_after_a_place_are_left_out():
+    titles = ["Saint Margaret of Antioch", "Ostrakon with an Epistle of Severos, Bishop of Antioch",
+              "The Battle of Antioch", "The Antioch \"Chalice\"", "Aleppo, Viewed from the Antioch Gate", "Siege of Antioch"]
+    got = _run_snippet("// \"Saint Margaret of Antioch\"", "// The Metropolitan Museum",
+                       f"console.log(JSON.stringify({json.dumps(titles)}.map(t => namesPerson(t, 'Antioch'))))")
+    assert got == [True, True, False, False, False, False]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node to parse the page script")
 def test_volume_script_parses():
     page = (VOL / "index.html").read_text(encoding="utf-8")
