@@ -21,7 +21,9 @@ sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
 from make_volume import OSIS, book_name  # noqa: E402  (canonical book order, display names)
 
-KIND_SHAPE = {"person": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
+import drafts  # noqa: E402  (the build's tiers: which basis values are drafted)
+
+KIND_SHAPE = {"person": "dot", "unnamed": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
 
 
 def colour(i, n):
@@ -77,13 +79,13 @@ def type_groups(types):
     return list(groups.items())
 
 
-DRAFTED_PREFIX = "drafted"   # basis values `drafted` and `drafted+pronoun` (docs/relations-plan.md)
 WHOLE_MAX = 1500             # above this many edges in view, the whole graph is not drawn
 HOOD_MAX = 400               # a two-step neighbourhood larger than this falls back to one step
 
 
 def is_drafted(basis):
-    return (basis or "").startswith(DRAFTED_PREFIX)
+    """The build's own rule (build/drafts.py): basis `drafted` or `drafted+pronoun`, i.e. edges.tier == 'drafted'."""
+    return drafts.tier(basis) == "drafted"
 
 
 def neighbourhood(edges, centre, hops, cap=HOOD_MAX):
@@ -130,7 +132,7 @@ def graph_data():
         links.append({"id": e["id"], "from": e["subject"], "to": e["object"], "type": e["type"], "ref": e["ref"],
                       "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
                       "start": e["start"], "end": e["end"], "book": e["ref"].split(".")[0],
-                      "drafted": is_drafted(e["basis"]), "color": tcol[e["type"]]})
+                      "tier": e["tier"], "drafted": e["tier"] == "drafted", "color": tcol[e["type"]]})
     groups = type_groups(types)
     per_book = Counter(l["book"] for l in links)
     names = dict(b.db.execute("SELECT osis, name FROM books WHERE translation='KJV'").fetchall())
@@ -205,7 +207,7 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
   <div><button id="all">All</button> <button id="none">None</button></div>
   <div id="filters"></div>
   <h2>Shapes</h2>
-  <div class="legend"><span>● person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
+  <div class="legend"><span>● person</span><span style="color:#7d8fa6">● unnamed person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
   <p class="small"><a href="../reader/index.html">Book companion (reader)</a></p>
   <p class="small" id="hash"></p>
 </aside>
@@ -219,7 +221,7 @@ const byIdEarly = Object.fromEntries(D.edges.map(e => [e.id, e]));
 const on = new Set(Object.keys(D.types));
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const ink = dark ? '#e8e6e1' : '#1f2328';
-const kindColor = {person:'#3b6ea8', place:'#4c8a4c', group:'#8a6a2c', speech:'#8b4a8b'};
+const kindColor = {person:'#3b6ea8', unnamed:'#7d8fa6', place:'#4c8a4c', group:'#8a6a2c', speech:'#8b4a8b'};
 const nodes = new vis.DataSet(D.nodes.map(n => ({id:n.id, label:n.label, title:n.title, shape:n.shape,
   size: n.shape==='dot'?9:10, color:{background:kindColor[n.kind]||'#777', border:kindColor[n.kind]||'#777'},
   font:{color:ink, size:13}})));

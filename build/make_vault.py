@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
 
-FOLDER = {"person": "People", "place": "Places", "group": "Groups", "speech": "Speeches"}
+FOLDER = {"person": "People", "unnamed": "People", "place": "Places", "group": "Groups", "speech": "Speeches"}
 BAD = re.compile(r'[\\/:*?"<>|#^\[\]]')
 
 

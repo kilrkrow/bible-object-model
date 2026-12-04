@@ -31,9 +31,9 @@ def test_list_counts_match_mentions(data, db):
     got = Counter({i: n for k in ("person", "place", "other") for i, n in lists[k]})
     assert got == want
     kinds = dict(db.execute("SELECT id, kind FROM entities"))
-    assert all(kinds[i] == "person" for i, _ in lists["person"]) and all(kinds[i] == "place" for i, _ in lists["place"])
+    assert all(kinds[i] in ("person", "unnamed") for i, _ in lists["person"]) and all(kinds[i] == "place" for i, _ in lists["place"])
     n_person = db.execute("SELECT count(DISTINCT m.entity_id) FROM mentions m JOIN entities e ON e.id=m.entity_id "
-                          "WHERE e.kind='person' AND m.ref LIKE 'Acts.%'").fetchone()[0]
+                          "WHERE e.kind IN ('person', 'unnamed') AND m.ref LIKE 'Acts.%'").fetchone()[0]
     assert len(lists["person"]) == n_person and len(lists["place"]) > 50
 
 

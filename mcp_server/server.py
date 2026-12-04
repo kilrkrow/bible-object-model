@@ -18,7 +18,7 @@ except ImportError:  # 1.x
 INSTRUCTIONS = """The Bible (KJV) as an object model: a graph of typed relationships (wrote_to, visited, preached,
 parent_of and more; list_edge_types shows them all), Greek lemmas behind the English words of Acts and John, and
 who is speaking in Acts and John. Always cite the verse refs the tools return. Say when a result rests on a
-machine draft (word alignment, or a speaker with basis 'drafted'). Names are ambiguous: use find_entity first and pick an id
+machine draft (word alignment, a speaker with basis 'drafted', or an edge whose tier is 'drafted'). Names are ambiguous: use find_entity first and pick an id
 (there are four Jameses, four Herods, two Philips). Dates are never stated by Acts; if a tool returns a claim
 with views, name the source label of each view and say it is that chronology's view, not the text's."""
 
@@ -116,22 +116,28 @@ def list_edge_types() -> str:
 
 @mcp.tool()
 def get_edges(subject: str | None = None, type: str | None = None, object: str | None = None,
-              ref: str | None = None, limit: int = 200) -> str:
+              ref: str | None = None, limit: int = 200, tier: list[str] | None = None) -> str:
     """Relationships filtered by subject id, type (or a name like 'sermons' or 'children'), object id or verse ref
-    ('Acts.12.2'). Each edge gives the verse, the quote and its character span in the verse."""
-    return _j(bible.edges(subject=subject, type=type, object=object, ref=ref, limit=limit))
+    ('Acts.12.2'). Each edge gives the verse, the quote and its character span in the verse, its basis and its tier:
+    'curated' (checked by hand), 'pattern' (written by a script from a fixed shape such as 'X begat Y') or 'drafted'
+    (proposed by a model, passed every build check, not yet reviewed). tier limits the result to those tiers; say
+    which tier an answer rests on when it uses drafted edges."""
+    return _j(bible.edges(subject=subject, type=type, object=object, ref=ref, limit=limit, tier=tier))
 
 
 @mcp.tool()
-def related(entity_id: str, relation: str, minus: str | None = None) -> str:
+def related(entity_id: str, relation: str, minus: str | None = None, tier: list[str] | None = None) -> str:
     """Entities linked to one entity by a relationship name, as a set with the verses behind each member.
     relation is a type or accessor ('wrote_to', 'visited', 'sermons', 'children', 'written_to_by').
-    minus subtracts a second relation of the same entity, e.g. relation='wrote_to', minus='visited'."""
+    minus subtracts a second relation of the same entity, e.g. relation='wrote_to', minus='visited'.
+    tier keeps members supported by edges of those tiers ('curated', 'pattern', 'drafted'); each evidence row says its tier."""
     e = bible.get(entity_id)
     s = getattr(e, relation)
     if minus:
         s = s - getattr(e, minus)
-    return _j({"entity": entity_id, "relation": relation, "minus": minus, "members": s.to_list()})
+    if tier:
+        s = s.only(*tier)
+    return _j({"entity": entity_id, "relation": relation, "minus": minus, "tier": tier, "members": s.to_list()})
 
 
 @mcp.tool()
