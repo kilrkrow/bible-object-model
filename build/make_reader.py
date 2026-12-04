@@ -560,7 +560,7 @@ function relRows(id, focus) {
     `<h2>${esc(name.replace(/_/g, ' '))} (${xs.length})</h2>` + xs.map(({e, other}) =>
       `<div class="rel"><span class="t">${esc(name.replace(/_/g, ' '))}</span> <a href="#entity/${esc(other)}">${esc(label(other))}</a> · `
       + `<a href="${verseLink(e.ref, focus, e.start + '-' + e.end)}">${pretty(e.ref)}</a>${e.seq ? ` · stop ${e.seq}` : ''}`
-      + `<q>${esc(e.quote)}</q>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}${e.basis && e.basis !== 'stated in the verse' ? `<span class="small">${esc(e.basis)}${e.tier === 'drafted' ? ' · not yet reviewed' : ''}</span>` : ''}</div>`).join('')).join('');
+      + `<q>${esc(e.quote)}</q>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}${e.basis && e.basis !== 'stated in the verse' ? `<span class="small">${e.note ? ' · ' : ''}${esc(e.basis)}${e.tier === 'drafted' ? ' · not yet reviewed' : ''}</span>` : ''}</div>`).join('')).join('');
 }
 
 // Every verse a person or place is named in, as full text with the name marked; the reference sits beside it.
