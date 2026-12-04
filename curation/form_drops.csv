@@ -1,2 +1,5 @@
 id,form,note
 jacob,God,"TIPNR's Israel record lists 'God' as an alternative rendering (ESV and NIV read 'God' where the KJV reads 'Israel'); as a KJV spelling it tagged 'God' in 'the God of Abraham, Isaac and Jacob' and similar as the patriarch Jacob"
+barabbas,Jesus,"TIPNR lists 'Jesus' among Barabbas's names ('Jesus Barabbas', a reading of some manuscripts of Matthew 27:16-17); the KJV never calls him that, and as a KJV spelling it tagged Jesus himself (Mark 15:15)"
+judea,Galilee,"TIPNR's Judea record lists 'Galilee' among its spellings (a variant reading of Luke 4:44); as a KJV spelling it tagged Galilee itself in Mark 3:7"
+galilee,Judea,"TIPNR's Galilee record lists 'Judea' (the same Luke 4:44 variant); in the KJV 'Judaea' is always Judea"

@@ -1,7 +1,7 @@
-"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth) and check it has an id.
+"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth, Mark) and check it has an id.
 
 A token counts as a name candidate when it is capitalised and its lower-case form never
-occurs anywhere in KJV Acts (so sentence-initial 'And', 'Then' drop out by themselves).
+occurs anywhere in the indexed books (so sentence-initial 'And', 'Then' drop out by themselves).
 Divine titles and ordinary words that only happen to start a sentence are listed in
 NOT_NAMES with the reason. A candidate is covered when a mention in that same verse
 has a surface form containing it.
@@ -15,7 +15,17 @@ NOT_NAMES = {
     # ordinary words that only ever occur capitalised at the start of a sentence
     **{w: "sentence-initial word" for w in "Beware Canst Commanding Especially Fare Gird Howbeit Nevertheless "
        "Notwithstanding Opening Refrain Revilest Separate Sorrowing Testifying Understandest Whereupon Whiles "
-       "Surely Intreat Hearest Ho".split()},
+       "Surely Intreat Hearest Ho "
+       "Stretch Whoso Making Thefts Yes Defraud Render Although Answerest Hail Ah Amen".split()},
+    # Aramaic words of Jesus, translated in the same verse (Mark 5:41; 7:34)
+    "Talitha": "Aramaic word ('Talitha cumi ... Damsel, I say unto thee, arise')",
+    "Ephphatha": "Aramaic word ('Ephphatha, that is, Be opened')",
+    "Christs": "the title in the plural ('false Christs', Mark 13:22), not a person",
+}
+# A word that is a name elsewhere but not in one verse: (ref, word) -> why
+NOT_NAMES_AT = {
+    ("Mark.13.6", "Christ"): "the title as false claimants use it ('saying, I am Christ'), not Jesus",
+    ("Mark.13.21", "Christ"): "the title as false claimants use it ('Lo, here is Christ'), not Jesus",
 }
 
 
@@ -35,7 +45,7 @@ def scan(db_path):
         for m in re.finditer(r"\b[A-Z][a-z]+(?:[’'][a-z]+)?\b", text):
             w = m.group(0)
             base = re.sub(r"[’']s$", "", w)
-            if w.lower() in lower or base.lower() in lower or w in NOT_NAMES or base in NOT_NAMES:
+            if w.lower() in lower or base.lower() in lower or w in NOT_NAMES or base in NOT_NAMES                     or (ref, w) in NOT_NAMES_AT:
                 continue
             found += 1
             if any(base in s or w in s for _, s in surf[ref]):

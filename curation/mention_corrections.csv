@@ -28,3 +28,27 @@ zeus,Acts.19.35,add,,KJV 'the image which fell down from Jupiter' renders one Gr
 judah,Ruth.1.1,drop,,"TIPNR links the land of Judah inside the KJV compound 'Bethlehemjudah', which is one word and is linked to Bethlehem"
 judah,Ruth.1.2,drop,,"TIPNR links the land of Judah inside the KJV compound 'Bethlehemjudah', which is one word and is linked to Bethlehem"
 judah,Ruth.1.7,retarget,judah-land,"'the land of Judah': the territory, not the patriarch"
+mary-mother-of-james,Mark.15.47,add,,"'Mary the mother of Joses' follows 15:40 'Mary the mother of James the less and of Joses'; TIPNR reads her here as Mary the mother of Jesus (whose son Joses is named in 6:3); occurrence_choices.csv settles it for the mother of James and Joses"
+jesus,Mark.1.41,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.1.45,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.5.13,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.5.19,add,Jesus,"KJV (Textus Receptus) names Jesus here; only 'Jesus' is added, since 'the Lord hath done for thee' is God"
+jesus,Mark.5.24,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.11.11,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.11.14,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.11.15,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.12.41,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+jesus,Mark.16.9,add,Jesus,KJV (Textus Receptus) names Jesus here; TIPNR follows a Greek text without the name
+galilee,Mark.14.70,drop,,"'thou art a Galilaean': the gentilic goes to the Galileans group (curation/gentilics.csv)"
+isaiah,Mark.1.2,drop,,"KJV (Textus Receptus) reads 'in the prophets'; the Greek text TIPNR follows names Isaiah"
+judah,Mark.15.26,retarget,jews,"'THE KING OF THE JEWS', in capitals: the people (Jews), as everywhere else in Mark"
+motherinlaw-of-peter,Mark.1.30,drop,,"'Simon's wife's mother': the KJV does not name her, so she is no name mention; she needs an unnamed id (curation/unnamed.csv) before Mark's relationships are added"
+peter,Mark.16.6,drop,,"KJV names Peter in 16:7 ('tell his disciples and Peter'), where he is linked; this verse has no name of his"
+rabbi,Mark.9.5,drop,,KJV translates Rabbi as 'Master'; not a name token
+rabbi,Mark.10.51,drop,,KJV translates Rabboni as 'Lord'; not a name token
+rabbi,Mark.11.21,drop,,KJV translates Rabbi as 'Master'; not a name token
+rabbi,Mark.14.45,drop,,"KJV translates Rabbi as 'Master, master'; not a name token"
+sabbath,Mark.16.2,surface,week,"KJV: 'the first day of the week' (Greek sabbaton), as in Acts 20:7"
+sabbath,Mark.16.9,surface,week,"KJV: 'the first day of the week' (Greek sabbaton), as in Acts 20:7"
+jesus,Mark.12.29,surface,Jesus,"'And Jesus answered him ... Hear, O Israel; The Lord our God is one Lord': only 'Jesus' is his; in the Shema he quotes, 'Lord' is God"
+jesus,Mark.13.21,drop,,"'Lo, here is Christ; or, lo, he is there': the title as false claimants use it (13:21-22), not a name of Jesus; 13:6 'I am Christ' is treated the same"

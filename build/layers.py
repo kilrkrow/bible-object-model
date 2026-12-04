@@ -332,7 +332,10 @@ def build(db, src, root, read_csv):
     extra_forms = {}
     for r in read_csv(root / "curation/entities_more.csv"):
         if r["id"] in ents:
-            problems.append(f"entities_more: {r['id']} already exists")
+            # named in an indexed book now (Mary Magdalene in Mark): keep the entity from there, add the speaker forms
+            if ents[r["id"]] != r["kind"]:
+                problems.append(f"entities_more: {r['id']} already exists as a {ents[r['id']]}")
+            extra_forms[r["id"]] = r["forms"].split("|")
             continue
         db.execute("INSERT INTO entities VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                    (r["id"], r["kind"], r["label"], r["label"], r["brief"], r["brief"], "", "NT", "", "", "", "curation"))

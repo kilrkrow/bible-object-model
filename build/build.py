@@ -28,7 +28,7 @@ TIPNR_FILE = "tipnr/Proper Nouns/TIPNR - Translators Individualised Proper Names
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 # Books whose names are indexed (people, places, mentions with positions): (OSIS code, TIPNR abbreviation).
 # Add a book here, rebuild, and fix what the gates report; every other book is text only.
-INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut")]
+INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut"), ("Mark", "Mrk")]
 TIPNR_TO_OSIS = {t: o for o, t in INDEXED_BOOKS}
 REF_RE = re.compile(r"\b(" + "|".join(t for _, t in INDEXED_BOOKS) + r")\.(\d+)\.(\d+)([a-z]?)")
 
@@ -354,7 +354,8 @@ def build_core(src, out):
     for r in corrections:
         if r["action"] == "add":
             e = by_id[r["id"]]
-            for p_, s_ in find_all(cands_of(e), vtext[r["ref"]], False):
+            # value, when given, is the one spelling to add ('Jesus' where the verse also has 'the Lord', meaning God)
+            for p_, s_ in find_all([r["value"]] if r["value"] else cands_of(e), vtext[r["ref"]], False):
                 mentions[(e["id"], r["ref"], p_)] = (s_, "name-in-verse", "correction")
 
     # gentilic groups: scan every verse, since TIPNR does not tag all of them

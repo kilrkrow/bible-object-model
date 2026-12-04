@@ -3,7 +3,7 @@ nicodemus,person,Nicodemus,Nicodemus,"Pharisee and ruler of the Jews who came to
 nathanael,person,Nathanael,Nathanael,"Disciple from Cana whom Philip brought to Jesus","speaks in John; not named in Acts"
 martha,person,Martha,Martha,"Sister of Mary and Lazarus of Bethany","speaks in John; not named in Acts"
 mary-of-bethany,person,Mary of Bethany,Mary,"Sister of Martha and Lazarus","speaks in John; not named in Acts"
-mary-magdalene,person,Mary Magdalene,Mary Magdalene|Mary,"Woman from Magdala, first to see the risen Jesus","speaks in John; not named in Acts"
+mary-magdalene,person,Mary Magdalene,Mary Magdalene|Mary,"Woman from Magdala, first to see the risen Jesus","speaks in John; named in Mark, where TIPNR's record supplies the entity and this row adds only the speaker forms"
 colossae,place,Colossae,Colosse,"City in Phrygia; Paul wrote to the church there","named in Col 1:2; not in Acts"
 titus,person,Titus,Titus,"Gentile co-worker of Paul","named in Paul's letters; not in Acts"
 philemon,person,Philemon,Philemon,"Christian at Colossae to whom Paul wrote","named in Phlm 1:1; not in Acts"

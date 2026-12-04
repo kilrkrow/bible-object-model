@@ -17,3 +17,10 @@ simon-the-zealot,Zelotes,KJV: 'Simon Zelotes' (Acts 1:13)
 barnabas,Joses,KJV: 'Joses, who by the apostles was surnamed Barnabas' (Acts 4:36)
 simeon,Niger,KJV: 'Simeon that was called Niger' (Acts 13:1)
 bethlehem,Bethlehemjudah,KJV writes 'Bethlehem of Judah' as one word (Ruth 1:1; 1:2)
+sea-of-galilee,sea of Galilee,"KJV: 'the sea of Galilee' (Mark 1:16; 7:31): one name, so 'Galilee' here is not the region"
+mizpah,Arimathaea,"KJV spelling: 'Joseph of Arimathaea' (Mark 15:43); split out from TIPNR's Mizpah record by curation/form_splits.csv"
+idumea,Idumaea,KJV spelling (Mark 3:8)
+john-the-baptist,John the Baptist,"KJV: 'John the Baptist' (Mark 6:14; 6:24; 6:25; 8:28): the title is part of the name"
+jews,JEWS,"KJV prints the title on the cross in capitals: 'THE KING OF THE JEWS' (Mark 15:26)"
+passover,passover,"KJV writes passover in lower case (Mark 14:1; 14:12; 14:14; 14:16), as it does sabbath"
+preparation-festival,preparation,"KJV: 'it was the preparation, that is, the day before the sabbath' (Mark 15:42), in lower case"

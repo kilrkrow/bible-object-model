@@ -124,7 +124,7 @@ def test_other_draft_rules(ctx):
         (row(basis="curated"), "basis must be one of"),
         (row(type="cured"), "not in curation/edge_types.csv"),
         (row(object="nobody"), "unknown id"),
-        (row(ref="Mark.1.40", quote="there came a leper to him"), "not a verse of an indexed book"),
+        (row(ref="Luke.5.12", quote="behold a man full of leprosy"), "not a verse of an indexed book"),
     ]:
         _, probs = check(ctx, [bad])
         assert probs and msg in probs[0], (bad, probs)
