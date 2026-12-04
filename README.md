@@ -79,7 +79,8 @@ b.sql("SELECT type, count(*) FROM edges GROUP BY type")   # one read-only SELECT
 
 Relationship names come from data, not code: every row of `curation/edge_types.csv` gives a type, its
 inverse, and the names it is read by (`sermons`, `children`, `visitors`...). Add a row, rebuild, and the
-new name works in Python, in the MCP server and in the graph viewer.
+new name works in Python, in the MCP server and in the graph viewer. Each row also says which kinds of entity each
+end may be (`subject_kinds`, `object_kinds`), and the build stops on an edge whose end is another kind.
 
 The first-pass calls still work: `passage`, `find`, `entity`, `relation_path`, `journey`, `contemporaries`,
 `place_history`.

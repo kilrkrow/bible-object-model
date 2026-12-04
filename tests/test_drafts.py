@@ -157,9 +157,12 @@ def _build_copy(tmp_path, bad_rows):
 def test_a_bad_draft_file_stops_the_build(tmp_path):
     code, out = _build_copy(tmp_path,
                             "peter,healed,lame-man-acts-3-2,Acts.3.11,the lame man leaped,drafted,,wrong quote\n"
-                            "paul,healed,lame-man-acts-3-2,Acts.3.11,the lame man which was healed,drafted,,no mention\n")
+                            "paul,healed,lame-man-acts-3-2,Acts.3.11,the lame man which was healed,drafted,,no mention\n"
+                            "peter,lived_in,john-the-apostle,Acts.3.11,held Peter and John,drafted,,wrong kind\n")
     assert code != 0
     assert "quote not in Acts.3.11" in out and "paul has no mention at Acts.3.11" in out
+    # an end of the wrong kind (edge_types.csv subject_kinds / object_kinds) stops the build too
+    assert "the object is a person, but lived_in takes place" in out
 
 
 # ------------------------------------------------------------- parallels
