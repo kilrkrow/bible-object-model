@@ -209,7 +209,7 @@ def test_drafted_edges_can_be_queried_and_filtered(with_draft):
     d = b.edges(tier="drafted")
     assert [(e["subject"], e["object"], e["tier"]) for e in d] == [("peter", "lame-man-acts-3-2", "drafted")]
     assert all(e["tier"] == "curated" for e in b.edges(tier="curated"))
-    assert len(b.edges(tier=["curated", "drafted"])) == len(b.edges())
+    assert len(b.edges(tier=["curated", "pattern", "drafted"])) == len(b.edges())  # the three tiers cover every edge
     assert "lame-man-acts-3-2" in b.peter.healed            # accessors see every tier, with the tier on the evidence
     assert "lame-man-acts-3-2" not in b.peter.healed.curated()
     assert b.peter.healed.to_list()[0]["evidence"][0]["tier"] in ("curated", "drafted")

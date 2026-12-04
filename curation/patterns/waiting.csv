@@ -1,0 +1,30 @@
+# written by build/genealogy.py: genealogy links whose names are not indexed yet; the build does not read this
+# index the names, rebuild, and run the script again; the rows then move into <Book>.csv
+ref,parent,child,quote,antecedent,why
+Gen.5.4,Adam,Seth,Adam after he had begotten Seth,,Gen is not name-indexed yet
+Gen.5.6,Seth,Enos,"Seth lived an hundred and five years, and begat Enos",,Gen is not name-indexed yet
+Gen.5.9,Enos,Cainan,"Enos lived ninety years, and begat Cainan",,Gen is not name-indexed yet
+Gen.5.12,Cainan,Mahalaleel,"Cainan lived seventy years, and begat Mahalaleel",,Gen is not name-indexed yet
+Gen.5.15,Mahalaleel,Jared,"Mahalaleel lived sixty and five years, and begat Jared",,Gen is not name-indexed yet
+Gen.5.18,Jared,Enoch,"Jared lived an hundred sixty and two years, and he begat Enoch",,Gen is not name-indexed yet
+Gen.5.21,Enoch,Methuselah,"Enoch lived sixty and five years, and begat Methuselah",,Gen is not name-indexed yet
+Gen.5.25,Methuselah,Lamech,"Methuselah lived an hundred eighty and seven years, and begat Lamech",,Gen is not name-indexed yet
+Gen.5.30,Lamech,Noah,Lamech lived after he begat Noah,,Gen is not name-indexed yet
+Gen.5.32,Noah,Shem,"Noah begat Shem, Ham, and Japheth",,Gen is not name-indexed yet
+Gen.5.32,Noah,Ham,"Noah begat Shem, Ham, and Japheth",,Gen is not name-indexed yet
+Gen.5.32,Noah,Japheth,"Noah begat Shem, Ham, and Japheth",,Gen is not name-indexed yet
+Gen.11.10,Shem,Arphaxad,"Shem was an hundred years old, and begat Arphaxad",,Gen is not name-indexed yet
+Gen.11.12,Arphaxad,Salah,"Arphaxad lived five and thirty years, and begat Salah",,Gen is not name-indexed yet
+Gen.11.14,Salah,Eber,"Salah lived thirty years, and begat Eber",,Gen is not name-indexed yet
+Gen.11.16,Eber,Peleg,"Eber lived four and thirty years, and begat Peleg",,Gen is not name-indexed yet
+Gen.11.18,Peleg,Reu,"Peleg lived thirty years, and begat Reu",,Gen is not name-indexed yet
+Gen.11.20,Reu,Serug,"Reu lived two and thirty years, and begat Serug",,Gen is not name-indexed yet
+Gen.11.22,Serug,Nahor,"Serug lived thirty years, and begat Nahor",,Gen is not name-indexed yet
+Gen.11.24,Nahor,Terah,"Nahor lived nine and twenty years, and begat Terah",,Gen is not name-indexed yet
+Gen.11.26,Terah,Abram,"Terah lived seventy years, and begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.26,Terah,Nahor,"Terah lived seventy years, and begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.26,Terah,Haran,"Terah lived seventy years, and begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.27,Terah,Abram,"Terah begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.27,Terah,Nahor,"Terah begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.27,Terah,Haran,"Terah begat Abram, Nahor, and Haran",,Gen is not name-indexed yet
+Gen.11.27,Haran,Lot,Haran begat Lot,,Gen is not name-indexed yet

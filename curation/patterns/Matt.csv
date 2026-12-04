@@ -1,0 +1,47 @@
+# written by build/genealogy.py from the text's fixed shapes; do not edit by hand, run the script again
+# prompt: none (a deterministic pattern, not a model)
+subject,type,object,ref,quote,basis,antecedent,reason
+abraham,parent_of,isaac,Matt.1.2,Abraham begat Isaac,pattern,,Abraham is named as Isaac's parent in the genealogy
+isaac,parent_of,jacob,Matt.1.2,Isaac begat Jacob,pattern,,Isaac is named as Jacob's parent in the genealogy
+jacob,parent_of,judah,Matt.1.2,Jacob begat Judas,pattern,,Jacob is named as Judas's parent in the genealogy
+judah,parent_of,perez,Matt.1.3,Judas begat Phares and Zara of Thamar,pattern,,Judas is named as Phares's parent in the genealogy
+tamar,parent_of,perez,Matt.1.3,Judas begat Phares and Zara of Thamar,pattern,,Thamar is named as Phares's parent in the genealogy
+judah,parent_of,zerah,Matt.1.3,Judas begat Phares and Zara of Thamar,pattern,,Judas is named as Zara's parent in the genealogy
+tamar,parent_of,zerah,Matt.1.3,Judas begat Phares and Zara of Thamar,pattern,,Thamar is named as Zara's parent in the genealogy
+perez,parent_of,hezron,Matt.1.3,Phares begat Esrom,pattern,,Phares is named as Esrom's parent in the genealogy
+hezron,parent_of,ram,Matt.1.3,Esrom begat Aram,pattern,,Esrom is named as Aram's parent in the genealogy
+ram,parent_of,amminadab,Matt.1.4,Aram begat Aminadab,pattern,,Aram is named as Aminadab's parent in the genealogy
+amminadab,parent_of,nahshon,Matt.1.4,Aminadab begat Naasson,pattern,,Aminadab is named as Naasson's parent in the genealogy
+nahshon,parent_of,salmon,Matt.1.4,Naasson begat Salmon,pattern,,Naasson is named as Salmon's parent in the genealogy
+salmon,parent_of,boaz,Matt.1.5,Salmon begat Booz of Rachab,pattern,,Salmon is named as Booz's parent in the genealogy
+rahab,parent_of,boaz,Matt.1.5,Salmon begat Booz of Rachab,pattern,,Rachab is named as Booz's parent in the genealogy
+boaz,parent_of,obed,Matt.1.5,Booz begat Obed of Ruth,pattern,,Booz is named as Obed's parent in the genealogy
+ruth,parent_of,obed,Matt.1.5,Booz begat Obed of Ruth,pattern,,Ruth is named as Obed's parent in the genealogy
+obed,parent_of,jesse,Matt.1.5,Obed begat Jesse,pattern,,Obed is named as Jesse's parent in the genealogy
+jesse,parent_of,david,Matt.1.6,Jesse begat David,pattern,,Jesse is named as David's parent in the genealogy
+david,parent_of,solomon,Matt.1.6,David the king begat Solomon,pattern,,David is named as Solomon's parent in the genealogy
+solomon,parent_of,rehoboam,Matt.1.7,Solomon begat Roboam,pattern,,Solomon is named as Roboam's parent in the genealogy
+rehoboam,parent_of,abijah,Matt.1.7,Roboam begat Abia,pattern,,Roboam is named as Abia's parent in the genealogy
+abijah,parent_of,asa,Matt.1.7,Abia begat Asa,pattern,,Abia is named as Asa's parent in the genealogy
+asa,parent_of,jehoshaphat,Matt.1.8,Asa begat Josaphat,pattern,,Asa is named as Josaphat's parent in the genealogy
+jehoshaphat,parent_of,jehoram,Matt.1.8,Josaphat begat Joram,pattern,,Josaphat is named as Joram's parent in the genealogy
+jehoram,parent_of,uzziah,Matt.1.8,Joram begat Ozias,pattern,,Joram is named as Ozias's parent in the genealogy
+uzziah,parent_of,jotham,Matt.1.9,Ozias begat Joatham,pattern,,Ozias is named as Joatham's parent in the genealogy
+jotham,parent_of,ahaz,Matt.1.9,Joatham begat Achaz,pattern,,Joatham is named as Achaz's parent in the genealogy
+ahaz,parent_of,hezekiah,Matt.1.9,Achaz begat Ezekias,pattern,,Achaz is named as Ezekias's parent in the genealogy
+hezekiah,parent_of,manasseh,Matt.1.10,Ezekias begat Manasses,pattern,,Ezekias is named as Manasses's parent in the genealogy
+manasseh,parent_of,amon,Matt.1.10,Manasses begat Amon,pattern,,Manasses is named as Amon's parent in the genealogy
+amon,parent_of,josiah,Matt.1.10,Amon begat Josias,pattern,,Amon is named as Josias's parent in the genealogy
+josiah,parent_of,jehoiachin,Matt.1.11,Josias begat Jechonias,pattern,,Josias is named as Jechonias's parent in the genealogy
+jehoiachin,parent_of,shealtiel,Matt.1.12,Jechonias begat Salathiel,pattern,,Jechonias is named as Salathiel's parent in the genealogy
+shealtiel,parent_of,zerubbabel,Matt.1.12,Salathiel begat Zorobabel,pattern,,Salathiel is named as Zorobabel's parent in the genealogy
+zerubbabel,parent_of,abiud,Matt.1.13,Zorobabel begat Abiud,pattern,,Zorobabel is named as Abiud's parent in the genealogy
+abiud,parent_of,eliakim-son-of-abiud,Matt.1.13,Abiud begat Eliakim,pattern,,Abiud is named as Eliakim's parent in the genealogy
+eliakim-son-of-abiud,parent_of,azor,Matt.1.13,Eliakim begat Azor,pattern,,Eliakim is named as Azor's parent in the genealogy
+azor,parent_of,zadok-son-of-azor,Matt.1.14,Azor begat Sadoc,pattern,,Azor is named as Sadoc's parent in the genealogy
+zadok-son-of-azor,parent_of,achim,Matt.1.14,Sadoc begat Achim,pattern,,Sadoc is named as Achim's parent in the genealogy
+achim,parent_of,eliud,Matt.1.14,Achim begat Eliud,pattern,,Achim is named as Eliud's parent in the genealogy
+eliud,parent_of,eleazar-son-of-eliud,Matt.1.15,Eliud begat Eleazar,pattern,,Eliud is named as Eleazar's parent in the genealogy
+eleazar-son-of-eliud,parent_of,matthan,Matt.1.15,Eleazar begat Matthan,pattern,,Eleazar is named as Matthan's parent in the genealogy
+matthan,parent_of,jacob-father-of-joseph,Matt.1.15,Matthan begat Jacob,pattern,,Matthan is named as Jacob's parent in the genealogy
+jacob-father-of-joseph,parent_of,joseph-husband-of-mary,Matt.1.16,Jacob begat Joseph,pattern,,Jacob is named as Joseph's parent in the genealogy

@@ -190,7 +190,8 @@ def test_raw_sql_refuses_writes(b, q):
 
 def test_raw_sql_reads(b):
     r = b.sql("SELECT type, count(*) AS n FROM edges GROUP BY type ORDER BY n DESC", limit=3)
-    assert r["columns"] == ["type", "n"] and r["rows"][0][0] == "visited" and r["truncated"]
+    assert r["columns"] == ["type", "n"] and r["rows"][0][0] == "parent_of" and r["truncated"]  # the genealogies (slice 5)
+    assert [n for _, n in r["rows"]] == sorted((n for _, n in r["rows"]), reverse=True)
 
 
 def test_raw_sql_refuses_writes_even_on_a_writable_connection(tmp_path):
