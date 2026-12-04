@@ -6,6 +6,10 @@ The page is self-contained (vis-network is inlined from build/vendor, MIT or Apa
 with no internet. Each relationship type has its own colour and a checkbox to show or hide it; clicking a node
 or an edge lists the verses behind it.
 
+At scale (thousands of edges once the Gospels are drafted) the page does not draw everything at once: above
+WHOLE_MAX edges it opens on one node's neighbourhood (one or two steps out, capped at HOOD_MAX nodes), and a book
+filter narrows any view. Drafted edges (basis `drafted...`) are drawn dashed and hidden until switched on.
+
 Links to and from the book companion (dist/reader/index.html) use hash routes: this page opens centred on a node
 for `#node/<id>`, and offers "Open in reader" for a node (`#entity/<id>`) and a line (`#verse/<ref>?hl=<start>-<end>`).
 """
@@ -15,6 +19,9 @@ from collections import Counter
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
+from make_volume import OSIS, book_name  # noqa: E402  (canonical book order, display names)
+
+import drafts  # noqa: E402  (the build's tiers: which basis values are drafted)
 
 KIND_SHAPE = {"person": "dot", "unnamed": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
 
@@ -72,6 +79,41 @@ def type_groups(types):
     return list(groups.items())
 
 
+WHOLE_MAX = 1500             # above this many edges in view, the whole graph is not drawn
+HOOD_MAX = 400               # a two-step neighbourhood larger than this falls back to one step
+
+
+def is_drafted(basis):
+    """The build's own rule (build/drafts.py): basis `drafted` or `drafted+pronoun`, i.e. edges.tier == 'drafted'."""
+    return drafts.tier(basis) == "drafted"
+
+
+def neighbourhood(edges, centre, hops, cap=HOOD_MAX):
+    """Python twin of the page's neighbourhood(): the nodes within `hops` steps of `centre` over `edges` (dicts with
+    id/from/to), and the edges between them. A two-step result over `cap` nodes falls back to one step.
+    Returns (nodes, edge ids, hops used)."""
+    adj = {}
+    for e in edges:
+        adj.setdefault(e["from"], []).append(e)
+        adj.setdefault(e["to"], []).append(e)
+    def walk(h):
+        seen, frontier = {centre}, [centre]
+        for _ in range(h):
+            nxt = []
+            for n in frontier:
+                for e in adj.get(n, []):
+                    for m in (e["from"], e["to"]):
+                        if m not in seen:
+                            seen.add(m); nxt.append(m)
+            frontier = nxt
+        return seen
+    near = walk(hops)
+    if hops > 1 and len(near) > cap:
+        hops, near = 1, walk(1)
+    ids = {e["id"] for e in edges if e["from"] in near and e["to"] in near}
+    return near, ids, hops
+
+
 def graph_data():
     b = Bible.open(use_layer=False)
     types = b.edge_types()
@@ -88,20 +130,26 @@ def graph_data():
     links = []
     for e in edges:
         links.append({"id": e["id"], "from": e["subject"], "to": e["object"], "type": e["type"], "ref": e["ref"],
-                      "quote": e["quote"], "note": e["note"], "basis": e["basis"], "tier": e["tier"], "seq": e["seq"],
-                      "start": e["start"], "end": e["end"],
-                      "color": tcol[e["type"]]})
+                      "quote": e["quote"], "note": e["note"], "basis": e["basis"], "seq": e["seq"],
+                      "start": e["start"], "end": e["end"], "book": e["ref"].split(".")[0],
+                      "tier": e["tier"], "drafted": e["tier"] == "drafted", "color": tcol[e["type"]]})
     groups = type_groups(types)
+    per_book = Counter(l["book"] for l in links)
+    names = dict(b.db.execute("SELECT osis, name FROM books WHERE translation='KJV'").fetchall())
+    books = [[o, book_name(names.get(o) or o), per_book[o]] for o in OSIS if per_book[o]]
     data = {"nodes": nodes, "edges": links, "types": {t["type"]: {"color": tcol[t["type"]], "count": t["count"],
                                                                   "inverse": t["inverse"] or t["type"],
                                                                   "description": t["description"]} for t in types},
-            "groups": groups, "drafted": sum(1 for e in edges if e["tier"] == "drafted"),
-            "hash": b.info().get("content_sha256", "")}
+            "groups": groups, "books": books, "drafted": sum(l["drafted"] for l in links),
+            "limits": {"whole": WHOLE_MAX, "hood": HOOD_MAX}, "hash": b.info().get("content_sha256", "")}
     return data
 
 
 def main(out=ROOT / "dist/graph"):
-    data = graph_data()
+    write_page(graph_data(), out)
+
+
+def write_page(data, out):
     nodes, links = data["nodes"], data["edges"]
     js = (ROOT / "build/vendor/vis-network.min.js").read_text(encoding="utf-8")
     page = PAGE.replace("/*VIS*/", js.replace("</script", "<\\/script")) \
@@ -117,17 +165,22 @@ PAGE = r"""<!doctype html>
 <style>
 :root{--bg:#fbfaf7;--panel:#ffffff;--ink:#1f2328;--muted:#5b6370;--line:#e4e1da;--accent:#7a4b18}
 @media (prefers-color-scheme:dark){:root{--bg:#16181c;--panel:#1e2127;--ink:#e8e6e1;--muted:#9aa1ad;--line:#333842;--accent:#e0a96d}}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 #app{display:grid;grid-template-columns:280px 1fr 320px;height:100%}
 aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 16px}
 #detail{border-right:0;border-left:1px solid var(--line)}
 h1{font-size:16px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
 p.small{color:var(--muted);font-size:12px;margin:0 0 8px}
 label.t{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
-label.t .sw{width:22px;height:4px;border-radius:2px;flex:none}label.t .sw.dash{height:0;border-top:3px dashed var(--muted);border-radius:0}label.t .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+label.t .sw{width:22px;height:4px;border-radius:2px;flex:none}label.t .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 button{font:inherit;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
-#net{height:100%;min-height:300px}
+#stage{position:relative;min-height:300px}#net{position:absolute;inset:0}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px;color:var(--muted);pointer-events:none}
+select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0}.row .small{margin:0}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+label.t input:disabled+span{opacity:.5}
 #qres{border:1px solid var(--line);border-radius:6px;margin-top:4px;background:var(--bg)}
 #qres .opt{display:flex;gap:6px;padding:5px 8px;cursor:pointer}#qres .opt.on,#qres .opt:hover{background:var(--line)}
 #qres .opt .n{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
@@ -135,7 +188,7 @@ button{font:inherit;padding:4px 9px;border:1px solid var(--line);border-radius:6
 details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}summary .sw{width:22px;height:4px;border-radius:2px;flex:none}summary .n{margin-left:auto;color:var(--muted);font-weight:400}
 a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;margin:4px 0}a.btn:hover{border-color:var(--muted)}
 .legend span{display:inline-block;margin-right:10px;color:var(--muted);font-size:12px}
-@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0;border-bottom:1px solid var(--line)}}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}#stage{height:60vh}aside{border:0;border-bottom:1px solid var(--line)}}
 </style></head><body>
 <div id="app">
 <aside>
@@ -145,21 +198,26 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
   <div id="qres" role="listbox" hidden></div>
   <p id="qmsg" class="small" role="status" hidden></p>
   <p id="centred" class="small" hidden><span id="centred-label"></span> <button id="whole">Show whole graph</button></p>
+  <div id="hopsrow" class="row" hidden><span class="small">Neighbours:</span> <button data-h="1" aria-pressed="true">1 step</button> <button data-h="2" aria-pressed="false">2 steps</button></div>
+  <p id="scope" class="small" role="status"></p>
+  <h2>Book</h2>
+  <select id="book" aria-label="Show relationships from one book"><option value="">All books</option></select>
+  <label class="t" id="draftrow" title="Relationships drafted by a model and not yet checked. Drawn dashed."><input type="checkbox" id="drafted"><span class="sw" style="background:repeating-linear-gradient(90deg,var(--muted) 0 6px,transparent 6px 10px)"></span>Drafted, not yet checked<span class="n" id="draftn"></span></label>
   <h2>Relationship types</h2>
   <div><button id="all">All</button> <button id="none">None</button></div>
   <div id="filters"></div>
-  <label class="t" id="drafted-row" title="Proposed by a model; every build check passed, but no person has reviewed them yet"><input type="checkbox" id="drafted"><span class="sw dash"></span>Show drafted (not yet reviewed)<span class="n" id="drafted-n"></span></label>
   <h2>Shapes</h2>
   <div class="legend"><span>● person</span><span style="color:#7d8fa6">● unnamed person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
   <p class="small"><a href="../reader/index.html">Book companion (reader)</a></p>
   <p class="small" id="hash"></p>
 </aside>
-<div id="net"></div>
+<div id="stage"><div id="net"></div><div id="empty" hidden></div></div>
 <aside id="detail"><h2>Details</h2><p class="small">Click a person, place or line.</p></aside>
 </div>
 <script>/*VIS*/</script>
 <script>
 const D = /*DATA*/;
+const byIdEarly = Object.fromEntries(D.edges.map(e => [e.id, e]));
 const on = new Set(Object.keys(D.types));
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const ink = dark ? '#e8e6e1' : '#1f2328';
@@ -168,28 +226,66 @@ const nodes = new vis.DataSet(D.nodes.map(n => ({id:n.id, label:n.label, title:n
   size: n.shape==='dot'?9:10, color:{background:kindColor[n.kind]||'#777', border:kindColor[n.kind]||'#777'},
   font:{color:ink, size:13}})));
 const edges = new vis.DataSet(D.edges.map(e => ({id:e.id, from:e.from, to:e.to, type:e.type, color:{color:e.color, highlight:e.color},
-  arrows:'to', width:1.6, dashes: e.tier === 'drafted', title:e.type + ' · ' + e.ref + (e.tier === 'drafted' ? ' · drafted' : '')})));
-let center = null;   // id of the node the view is centred on; null shows the whole graph
-let near = null;     // ids on screen while centred
-// Drafted edges (basis drafted or drafted+pronoun) are drawn dashed and hidden until "Show drafted" is ticked.
-let showDrafted = false;
-const draftOnly = new Set(D.nodes.map(n => n.id));
-for (const e of D.edges) if (e.tier !== 'drafted') { draftOnly.delete(e.from); draftOnly.delete(e.to); }
-const edgeShown = e => on.has(e.type) && (showDrafted || e.tier !== 'drafted') && (center === null || e.from === center || e.to === center);
-function computeNear() {
-  if (center === null) { near = null; return; }
-  near = new Set([center]);
-  for (const e of D.edges) if (edgeShown(e)) { near.add(e.from); near.add(e.to); }
+  arrows:'to', width:1.6, dashes: e.drafted ? [6, 5] : false, title:e.type + ' · ' + e.ref + (e.drafted ? ' · drafted, not yet checked' : '')})));
+const LIM = D.limits;
+let showDrafted = false;  // drafted edges are hidden until switched on (docs/relations-plan.md, decision 1)
+let bookSel = '';         // '' = all books
+let hops = 1, hopsUsed = 1;
+let center = null;        // id of the node the view is centred on; null shows the whole graph
+let near = null, shown = null, wholeOk = true, wholeCount = 0;
+const edgeOk = e => on.has(e.type) && (showDrafted || !e.drafted) && (!bookSel || e.book === bookSel);
+/*HOOD-START*/
+// The nodes within `hops` steps of `centre` and the edges between them; a two-step result over `cap` nodes falls
+// back to one step. build/make_graph.py has a Python twin (neighbourhood) and tests check they agree.
+function neighbourhood(edges, centre, hops, cap) {
+  const adj = new Map();
+  for (const e of edges) for (const k of [e.from, e.to]) { if (!adj.has(k)) adj.set(k, []); adj.get(k).push(e); }
+  const walk = h => { const seen = new Set([centre]); let frontier = [centre];
+    for (let i = 0; i < h; i++) { const nxt = [];
+      for (const n of frontier) for (const e of adj.get(n) || []) for (const m of [e.from, e.to]) if (!seen.has(m)) { seen.add(m); nxt.push(m); }
+      frontier = nxt; }
+    return seen; };
+  let near = walk(hops);
+  if (hops > 1 && near.size > cap) { hops = 1; near = walk(1); }
+  const ids = new Set(edges.filter(e => near.has(e.from) && near.has(e.to)).map(e => e.id));
+  return {nodes: near, ids, hops};
 }
-const visEdges = new vis.DataView(edges, {filter: e => edgeShown(e)});
-const visNodes = new vis.DataView(nodes, {filter: n => near === null ? (showDrafted || !draftOnly.has(n.id)) : near.has(n.id)});
+/*HOOD-END*/
+function computeNear() {
+  if (center === null) {
+    near = null; shown = null; wholeCount = 0;
+    for (const e of D.edges) if (edgeOk(e)) wholeCount++;
+    wholeOk = wholeCount <= LIM.whole; return;
+  }
+  const r = neighbourhood(D.edges.filter(edgeOk), center, hops, LIM.hood);
+  near = r.nodes; shown = r.ids; hopsUsed = r.hops;
+}
+// near/shown are set by computeNear(); until it runs after a change of centre, nothing outside the whole view shows
+const edgeShown = e => shown ? shown.has(e.id) : center === null && wholeOk && edgeOk(e);
+const visEdges = new vis.DataView(edges, {filter: e => edgeShown(byIdEarly[e.id])});
+const visNodes = new vis.DataView(nodes, {filter: n => near ? near.has(n.id) : center === null && wholeOk});
 const net = new vis.Network(document.getElementById('net'), {nodes: visNodes, edges: visEdges},
   {physics:{solver:'forceAtlas2Based', stabilization:{iterations:250}}, interaction:{hover:true}, edges:{smooth:{type:'dynamic'}}});
 function relayout() {
   net.once('stabilized', () => net.fit({animation:{duration:400}}));
   net.stabilize(200);
 }
-function refresh() { computeNear(); visNodes.refresh(); visEdges.refresh(); }
+const scope = document.getElementById('scope'), empty = document.getElementById('empty');
+const inBook = () => bookSel ? ' in ' + D.books.find(b => b[0] === bookSel)[1] : '';
+function refresh() {
+  computeNear(); visNodes.refresh(); visEdges.refresh();
+  if (center === null) {
+    scope.textContent = wholeOk ? `Whole graph${inBook()}: ${wholeCount} relationship${wholeCount === 1 ? '' : 's'}.`
+      : `${wholeCount} relationships${inBook()} are too many to draw at once (the limit is ${LIM.whole}).`;
+    empty.textContent = wholeOk ? '' : `Too many relationships to draw at once (${wholeCount}). Search for a person or place to see their neighbourhood, or choose a book.`;
+    empty.hidden = wholeOk;
+  } else {
+    const fell = hops > hopsUsed;
+    scope.textContent = `${near.size} ${near.size === 1 ? 'person or place' : 'people and places'} within ${hopsUsed} step${hopsUsed === 1 ? '' : 's'}${inBook()}, ${shown.size} relationship${shown.size === 1 ? '' : 's'}.`
+      + (fell ? ` Two steps would show more than ${LIM.hood}, so this is one step.` : '');
+    empty.hidden = true;
+  }
+}
 const f = document.getElementById('filters');
 for (const [g, ts] of D.groups) {
   const h = document.createElement('h2'); h.textContent = g; f.appendChild(h);
@@ -203,10 +299,18 @@ function typesChanged() { refresh(); if (center !== null) showNode(center); rela
 f.addEventListener('change', e => { const t = e.target.dataset.t; if (!t) return; e.target.checked ? on.add(t) : on.delete(t); typesChanged(); });
 document.getElementById('all').onclick = () => { f.querySelectorAll('input').forEach(i => { i.checked = true; on.add(i.dataset.t); }); typesChanged(); };
 document.getElementById('none').onclick = () => { f.querySelectorAll('input').forEach(i => { i.checked = false; on.delete(i.dataset.t); }); typesChanged(); };
-const dbox = document.getElementById('drafted');
-document.getElementById('drafted-n').textContent = D.drafted;
-document.getElementById('drafted-row').hidden = !D.drafted;
-dbox.addEventListener('change', () => { showDrafted = dbox.checked; typesChanged(); });
+const bookEl = document.getElementById('book');
+for (const [o, name, n] of D.books) bookEl.add(new Option(`${name} (${n})`, o));
+bookEl.onchange = () => { bookSel = bookEl.value; typesChanged(); };
+const draftEl = document.getElementById('drafted');
+document.getElementById('draftn').textContent = D.drafted ? D.drafted : 'none yet';
+draftEl.disabled = !D.drafted;
+draftEl.onchange = () => { showDrafted = draftEl.checked; typesChanged(); };
+const hopsRow = document.getElementById('hopsrow');
+hopsRow.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
+  hops = +b.dataset.h; hopsRow.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  if (center !== null) { refresh(); relayout(); }
+});
 document.getElementById('hash').textContent = 'Data ' + D.hash.slice(0, 12);
 const byId = Object.fromEntries(D.edges.map(e => [e.id, e])), nodeById = Object.fromEntries(D.nodes.map(n => [n.id, n]));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -215,7 +319,7 @@ const READER = '../reader/index.html';
 const readerVerse = e => `${READER}#verse/${e.ref}?e=${encodeURIComponent(e.from)}&hl=${e.start}-${e.end}`;
 function evHtml(e) {
   const a = nodeById[e.from].label, b = nodeById[e.to].label;
-  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}${e.tier==='drafted'?`<p class="small">Drafted (${esc(e.basis)}): passed the build's checks, not yet reviewed by a person.</p>`:''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
+  return `<div class="ev"><b>${esc(a)}</b> ${esc(e.type.replace(/_/g,' '))} <b>${esc(b)}</b><br>${pretty(e.ref)}${e.seq?` · stop ${e.seq}`:''}<q>${esc(e.quote)}</q>${e.note?`<p class="small">${esc(e.note)}</p>`:''}${e.drafted?'<p class="small">Drafted by a model, not yet checked.</p>':''}<a class="btn" href="${readerVerse(e)}">Open in reader</a></div>`;
 }
 const det = document.getElementById('detail');
 // A node's relationships grouped by type, read from its side: "wrote to" when it is the subject,
@@ -223,7 +327,7 @@ const det = document.getElementById('detail');
 function relationGroups(id) {
   const groups = new Map();
   for (const e of D.edges) {
-    if (!on.has(e.type) || (e.tier === 'drafted' && !showDrafted) || (e.from !== id && e.to !== id)) continue;
+    if (!edgeOk(e) || (e.from !== id && e.to !== id)) continue;
     const name = e.from === id ? e.type : D.types[e.type].inverse;
     if (!groups.has(name)) groups.set(name, {name, type: e.type, edges: []});
     groups.get(name).edges.push(e);
@@ -246,7 +350,7 @@ function centreOn(id) {
   nodes.update({id, x: 0, y: 0, fixed: true});
   refresh();
   centredLabel.textContent = 'Centred on ' + nodeById[id].label + '.';
-  centred.hidden = false;
+  centred.hidden = false; hopsRow.hidden = false;
   showNode(id);
   net.selectNodes([id]);
   history.replaceState(null, '', '#node/' + encodeURIComponent(id));
@@ -256,7 +360,7 @@ function showWhole() {
   if (center !== null) nodes.update({id: center, fixed: false});
   center = null;
   refresh();
-  centred.hidden = true;
+  centred.hidden = true; hopsRow.hidden = true;
   det.innerHTML = '<h2>Details</h2><p class="small">Click a person, place or line.</p>';
   history.replaceState(null, '', location.pathname + location.search);
   relayout();
@@ -334,6 +438,12 @@ function fromHash() {
   else if (id) det.innerHTML = `<h2>Details</h2><p class="small">No node with id “${esc(id)}” in the graph.</p>`;
 }
 addEventListener('hashchange', fromHash);
+refresh();
+if (!/^#node\//.test(location.hash) && !wholeOk) {
+  const deg = new Map(); for (const e of D.edges) if (edgeOk(e)) for (const k of [e.from, e.to]) deg.set(k, (deg.get(k) || 0) + 1);
+  const top = [...deg.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  if (top) centreOn(top[0]);
+}
 fromHash();
 </script></body></html>
 """

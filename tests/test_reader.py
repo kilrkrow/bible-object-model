@@ -270,3 +270,18 @@ def test_john_is_readable_for_the_lens_but_not_indexed(data):
     john = next(b for b in data["books"] if b["osis"] == "John")
     assert john["readable"] and not john["indexed"]
     assert sum(1 for r in data["verses"] if r.startswith("John.")) == john["verses"] == 879
+
+
+def test_entity_verses_are_listed_as_full_text_not_pills():
+    # issue #21: a person's or place's verses read in full with the reference beside each, the name marked;
+    # long lists show the first few and a button for the rest
+    assert "function verseList(id, ap, ref)" in PAGE_SRC and "verseList(id, ap, ref)" in PAGE_SRC.split("function entityCard")[1]
+    assert "verseHtml(r, id)" in PAGE_SRC and 'class="vlist"' in PAGE_SRC
+    assert "Show all ${ap.length} verses" in PAGE_SRC and "getElementById('vmore')" in PAGE_SRC
+    assert '<h2>Verses</h2><div class="chips">' not in PAGE_SRC
+
+
+def test_every_listed_verse_has_its_text(data):
+    # the list renders each appearance from the embedded verses, so every mention's verse must be there
+    missing = {r for occ in data["mentions"].values() for r, *_ in occ if r not in data["verses"]}
+    assert not missing, sorted(missing)[:5]

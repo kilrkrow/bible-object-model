@@ -218,8 +218,10 @@ def test_drafted_edges_can_be_queried_and_filtered(with_draft):
 def test_graph_and_reader_hide_drafted_edges_by_default():
     page = (ROOT / "dist/graph/index.html").read_text(encoding="utf-8")
     data = json.loads(re.search(r"const D = (.*);\n", page).group(1))
-    assert all("tier" in e for e in data["edges"]) and data["drafted"] == sum(e["tier"] == "drafted" for e in data["edges"])
-    assert "let showDrafted = false;" in page and "dashes: e.tier === 'drafted'" in page
+    # the graph's drafted flag is the build's tier (build/drafts.py), one mechanism for both
+    assert all(e["drafted"] == (e["tier"] == "drafted") for e in data["edges"])
+    assert data["drafted"] == sum(e["drafted"] for e in data["edges"])
+    assert "let showDrafted = false;" in page and "dashes: e.drafted" in page
     reader = (ROOT / "dist/reader/index.html").read_text(encoding="utf-8")
     assert "let showDrafted = false;" in reader and "e.tier === 'drafted' && !showDrafted" in reader
     idx = json.loads((ROOT / "dist/index-acts.json").read_text(encoding="utf-8"))
