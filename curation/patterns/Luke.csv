@@ -1,0 +1,77 @@
+# written by build/genealogy.py from the text's fixed shapes; do not edit by hand, run the script again
+# prompt: none (a deterministic pattern, not a model)
+subject,type,object,ref,quote,basis,antecedent,reason
+heli,parent_of,joseph-husband-of-mary,Luke.3.23,"Joseph, which was the son of Heli",pattern,,Heli is named as Joseph's parent in the genealogy
+matthat-father-of-heli,parent_of,heli,Luke.3.24,Which was the son of Matthat,pattern,heli@Luke.3.23,Matthat is named as Heli's parent in the genealogy
+levi-son-of-melchi,parent_of,matthat-father-of-heli,Luke.3.24,"Matthat, which was the son of Levi",pattern,,Levi is named as Matthat's parent in the genealogy
+melchi-son-of-janna,parent_of,levi-son-of-melchi,Luke.3.24,"Levi, which was the son of Melchi",pattern,,Melchi is named as Levi's parent in the genealogy
+jannai,parent_of,melchi-son-of-janna,Luke.3.24,"Melchi, which was the son of Janna",pattern,,Janna is named as Melchi's parent in the genealogy
+joseph-son-of-mattathias,parent_of,jannai,Luke.3.24,"Janna, which was the son of Joseph",pattern,,Joseph is named as Janna's parent in the genealogy
+mattathias-son-of-amos,parent_of,joseph-son-of-mattathias,Luke.3.25,Which was the son of Mattathias,pattern,joseph-son-of-mattathias@Luke.3.24,Mattathias is named as Joseph's parent in the genealogy
+amos-son-of-naum,parent_of,mattathias-son-of-amos,Luke.3.25,"Mattathias, which was the son of Amos",pattern,,Amos is named as Mattathias's parent in the genealogy
+naum-son-of-esli,parent_of,amos-son-of-naum,Luke.3.25,"Amos, which was the son of Naum",pattern,,Naum is named as Amos's parent in the genealogy
+esli,parent_of,naum-son-of-esli,Luke.3.25,"Naum, which was the son of Esli",pattern,,Esli is named as Naum's parent in the genealogy
+naggai,parent_of,esli,Luke.3.25,"Esli, which was the son of Nagge",pattern,,Nagge is named as Esli's parent in the genealogy
+maath,parent_of,naggai,Luke.3.26,Which was the son of Maath,pattern,naggai@Luke.3.25,Maath is named as Nagge's parent in the genealogy
+mattathias-son-of-semei,parent_of,maath,Luke.3.26,"Maath, which was the son of Mattathias",pattern,,Mattathias is named as Maath's parent in the genealogy
+semein,parent_of,mattathias-son-of-semei,Luke.3.26,"Mattathias, which was the son of Semei",pattern,,Semei is named as Mattathias's parent in the genealogy
+josech,parent_of,semein,Luke.3.26,"Semei, which was the son of Joseph",pattern,,Joseph is named as Semei's parent in the genealogy
+joda,parent_of,josech,Luke.3.26,"Joseph, which was the son of Juda",pattern,,Juda is named as Joseph's parent in the genealogy
+joanan,parent_of,joda,Luke.3.27,Which was the son of Joanna,pattern,joda@Luke.3.26,Joanna is named as Juda's parent in the genealogy
+rhesa,parent_of,joanan,Luke.3.27,"Joanna, which was the son of Rhesa",pattern,,Rhesa is named as Joanna's parent in the genealogy
+zorobabel-son-of-salathiel,parent_of,rhesa,Luke.3.27,"Rhesa, which was the son of Zorobabel",pattern,,Zorobabel is named as Rhesa's parent in the genealogy
+salathiel-son-of-neri,parent_of,zorobabel-son-of-salathiel,Luke.3.27,"Zorobabel, which was the son of Salathiel",pattern,,Salathiel is named as Zorobabel's parent in the genealogy
+neri,parent_of,salathiel-son-of-neri,Luke.3.27,"Salathiel, which was the son of Neri",pattern,,Neri is named as Salathiel's parent in the genealogy
+melchi-son-of-addi,parent_of,neri,Luke.3.28,Which was the son of Melchi,pattern,neri@Luke.3.27,Melchi is named as Neri's parent in the genealogy
+addi,parent_of,melchi-son-of-addi,Luke.3.28,"Melchi, which was the son of Addi",pattern,,Addi is named as Melchi's parent in the genealogy
+cosam,parent_of,addi,Luke.3.28,"Addi, which was the son of Cosam",pattern,,Cosam is named as Addi's parent in the genealogy
+elmadam,parent_of,cosam,Luke.3.28,"Cosam, which was the son of Elmodam",pattern,,Elmodam is named as Cosam's parent in the genealogy
+er-son-of-elmodam,parent_of,elmadam,Luke.3.28,"Elmodam, which was the son of Er",pattern,,Er is named as Elmodam's parent in the genealogy
+jose-son-of-eliezer,parent_of,er-son-of-elmodam,Luke.3.29,Which was the son of Jose,pattern,er-son-of-elmodam@Luke.3.28,Jose is named as Er's parent in the genealogy
+eliezer-son-of-jorim,parent_of,jose-son-of-eliezer,Luke.3.29,"Jose, which was the son of Eliezer",pattern,,Eliezer is named as Jose's parent in the genealogy
+jorim,parent_of,eliezer-son-of-jorim,Luke.3.29,"Eliezer, which was the son of Jorim",pattern,,Jorim is named as Eliezer's parent in the genealogy
+matthat-father-of-jorim,parent_of,jorim,Luke.3.29,"Jorim, which was the son of Matthat",pattern,,Matthat is named as Jorim's parent in the genealogy
+levi-son-of-simeon,parent_of,matthat-father-of-jorim,Luke.3.29,"Matthat, which was the son of Levi",pattern,,Levi is named as Matthat's parent in the genealogy
+simeon-son-of-juda,parent_of,levi-son-of-simeon,Luke.3.30,Which was the son of Simeon,pattern,levi-son-of-simeon@Luke.3.29,Simeon is named as Levi's parent in the genealogy
+juda-son-of-joseph,parent_of,simeon-son-of-juda,Luke.3.30,"Simeon, which was the son of Juda",pattern,,Juda is named as Simeon's parent in the genealogy
+joseph-son-of-jonan,parent_of,juda-son-of-joseph,Luke.3.30,"Juda, which was the son of Joseph",pattern,,Joseph is named as Juda's parent in the genealogy
+jonam,parent_of,joseph-son-of-jonan,Luke.3.30,"Joseph, which was the son of Jonan",pattern,,Jonan is named as Joseph's parent in the genealogy
+eliakim-son-of-melea,parent_of,jonam,Luke.3.30,"Jonan, which was the son of Eliakim",pattern,,Eliakim is named as Jonan's parent in the genealogy
+melea,parent_of,eliakim-son-of-melea,Luke.3.31,Which was the son of Melea,pattern,eliakim-son-of-melea@Luke.3.30,Melea is named as Eliakim's parent in the genealogy
+menna,parent_of,melea,Luke.3.31,"Melea, which was the son of Menan",pattern,,Menan is named as Melea's parent in the genealogy
+mattatha,parent_of,menna,Luke.3.31,"Menan, which was the son of Mattatha",pattern,,Mattatha is named as Menan's parent in the genealogy
+nathan-son-of-david,parent_of,mattatha,Luke.3.31,"Mattatha, which was the son of Nathan",pattern,,Nathan is named as Mattatha's parent in the genealogy
+david,parent_of,nathan-son-of-david,Luke.3.31,"Nathan, which was the son of David",pattern,,David is named as Nathan's parent in the genealogy
+jesse,parent_of,david,Luke.3.32,Which was the son of Jesse,pattern,david@Luke.3.31,Jesse is named as David's parent in the genealogy
+obed,parent_of,jesse,Luke.3.32,"Jesse, which was the son of Obed",pattern,,Obed is named as Jesse's parent in the genealogy
+boaz,parent_of,obed,Luke.3.32,"Obed, which was the son of Booz",pattern,,Booz is named as Obed's parent in the genealogy
+salmon,parent_of,boaz,Luke.3.32,"Booz, which was the son of Salmon",pattern,,Salmon is named as Booz's parent in the genealogy
+nahshon,parent_of,salmon,Luke.3.32,"Salmon, which was the son of Naasson",pattern,,Naasson is named as Salmon's parent in the genealogy
+amminadab,parent_of,nahshon,Luke.3.33,Which was the son of Aminadab,pattern,nahshon@Luke.3.32,Aminadab is named as Naasson's parent in the genealogy
+ram,parent_of,amminadab,Luke.3.33,"Aminadab, which was the son of Aram",pattern,,Aram is named as Aminadab's parent in the genealogy
+hezron,parent_of,ram,Luke.3.33,"Aram, which was the son of Esrom",pattern,,Esrom is named as Aram's parent in the genealogy
+perez,parent_of,hezron,Luke.3.33,"Esrom, which was the son of Phares",pattern,,Phares is named as Esrom's parent in the genealogy
+judah,parent_of,perez,Luke.3.33,"Phares, which was the son of Juda",pattern,,Juda is named as Phares's parent in the genealogy
+jacob,parent_of,judah,Luke.3.34,Which was the son of Jacob,pattern,judah@Luke.3.33,Jacob is named as Juda's parent in the genealogy
+isaac,parent_of,jacob,Luke.3.34,"Jacob, which was the son of Isaac",pattern,,Isaac is named as Jacob's parent in the genealogy
+abraham,parent_of,isaac,Luke.3.34,"Isaac, which was the son of Abraham",pattern,,Abraham is named as Isaac's parent in the genealogy
+terah,parent_of,abraham,Luke.3.34,"Abraham, which was the son of Thara",pattern,,Thara is named as Abraham's parent in the genealogy
+nahor,parent_of,terah,Luke.3.34,"Thara, which was the son of Nachor",pattern,,Nachor is named as Thara's parent in the genealogy
+serug,parent_of,nahor,Luke.3.35,Which was the son of Saruch,pattern,nahor@Luke.3.34,Saruch is named as Nachor's parent in the genealogy
+reu,parent_of,serug,Luke.3.35,"Saruch, which was the son of Ragau",pattern,,Ragau is named as Saruch's parent in the genealogy
+peleg,parent_of,reu,Luke.3.35,"Ragau, which was the son of Phalec",pattern,,Phalec is named as Ragau's parent in the genealogy
+eber,parent_of,peleg,Luke.3.35,"Phalec, which was the son of Heber",pattern,,Heber is named as Phalec's parent in the genealogy
+shelah,parent_of,eber,Luke.3.35,"Heber, which was the son of Sala",pattern,,Sala is named as Heber's parent in the genealogy
+cainan,parent_of,shelah,Luke.3.36,Which was the son of Cainan,pattern,shelah@Luke.3.35,Cainan is named as Sala's parent in the genealogy
+arpachshad,parent_of,cainan,Luke.3.36,"Cainan, which was the son of Arphaxad",pattern,,Arphaxad is named as Cainan's parent in the genealogy
+shem,parent_of,arpachshad,Luke.3.36,"Arphaxad, which was the son of Sem",pattern,,Sem is named as Arphaxad's parent in the genealogy
+noah,parent_of,shem,Luke.3.36,"Sem, which was the son of Noe",pattern,,Noe is named as Sem's parent in the genealogy
+lamech,parent_of,noah,Luke.3.36,"Noe, which was the son of Lamech",pattern,,Lamech is named as Noe's parent in the genealogy
+methuselah,parent_of,lamech,Luke.3.37,Which was the son of Mathusala,pattern,lamech@Luke.3.36,Mathusala is named as Lamech's parent in the genealogy
+enoch,parent_of,methuselah,Luke.3.37,"Mathusala, which was the son of Enoch",pattern,,Enoch is named as Mathusala's parent in the genealogy
+jared,parent_of,enoch,Luke.3.37,"Enoch, which was the son of Jared",pattern,,Jared is named as Enoch's parent in the genealogy
+mahalalel,parent_of,jared,Luke.3.37,"Jared, which was the son of Maleleel",pattern,,Maleleel is named as Jared's parent in the genealogy
+kenan,parent_of,mahalalel,Luke.3.37,"Maleleel, which was the son of Cainan",pattern,,Cainan is named as Maleleel's parent in the genealogy
+enosh,parent_of,kenan,Luke.3.38,Which was the son of Enos,pattern,kenan@Luke.3.37,Enos is named as Cainan's parent in the genealogy
+seth,parent_of,enosh,Luke.3.38,"Enos, which was the son of Seth",pattern,,Seth is named as Enos's parent in the genealogy
+adam,parent_of,seth,Luke.3.38,"Seth, which was the son of Adam",pattern,,Adam is named as Seth's parent in the genealogy

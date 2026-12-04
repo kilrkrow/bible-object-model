@@ -20,16 +20,16 @@ Drawn by `tests/link_sample.py` with seed 20261124: 8 name mentions, 6 travel st
 | 12 | itinerary | Paul (Saul) stop 21: Attalia  ("they went down into Attalia") | Acts.14.25 | correct | Attalia, the port in Pamphylia, at the end of the first journey. |
 | 13 | itinerary | Paul (Saul) stop 57: Caesarea  ("came unto Caesarea") | Acts.21.8 | correct | Caesarea Maritima, where Philip the evangelist lived: the right Caesarea, not Caesarea Philippi. |
 | 14 | itinerary | Paul (Saul) stop 55: Tyre  ("landed at Tyre") | Acts.21.3 | correct | Tyre, where the ship unloaded on the way to Jerusalem. |
-| 15 | family | Saul descendant of Benjamin  ("a man of the tribe of Benjamin") | Acts.13.21 | correct | King Saul 'the son of Cis, a man of the tribe of Benjamin': descended from the tribe, stated directly. |
-| 16 | family | Isaac parent of Jacob (Israel)  ("Isaac begat Jacob") | Acts.7.8 | correct | 'Isaac begat Jacob': parent of, stated directly. |
-| 17 | family | Aquila spouse of Priscilla  ("with his wife Priscilla") | Acts.18.2 | correct | Aquila and 'his wife Priscilla': spouse, stated directly. |
-| 18 | family | Abraham parent of Isaac  ("Abraham begat Isaac") | Acts.7.8 | correct | 'Abraham begat Isaac': parent of, stated directly. |
-| 19 | family | Ananias (husband of Sapphira) spouse of Sapphira  ("Ananias, with Sapphira his wife") | Acts.5.1 | correct | Ananias 'with Sapphira his wife': spouse, stated directly. |
-| 20 | family | Elimelech parent of Chilion  ("the name of his two sons Mahlon and Chilion") | Ruth.1.2 | correct | Elimelech's 'two sons Mahlon and Chilion': parent of Chilion, stated directly. |
+| 15 | family | Shem parent of Arpachshad  ("Arphaxad, which was the son of Sem") | Luke.3.36 | correct | Luke's chain reads backwards: 'Arphaxad, which was the son of Sem', so Sem (Shem) is Arphaxad's parent. Found by the genealogy pattern. |
+| 16 | family | Jehoshaphat parent of Jehoram  ("Josaphat begat Joram") | Matt.1.8 | correct | 'Josaphat begat Joram': parent of, stated directly (Jehoshaphat and Jehoram). Found by the genealogy pattern. |
+| 17 | family | Azor parent of Zadok (son of Azor)  ("Azor begat Sadoc") | Matt.1.14 | correct | 'Azor begat Sadoc': this Sadoc is Azor's son in Matthew's line, rightly a separate id from Zadok the priest. Found by the genealogy pattern. |
+| 18 | family | Abijah parent of Asa  ("Abia begat Asa") | Matt.1.7 | correct | 'Abia begat Asa': parent of, stated directly (Abijah). Found by the genealogy pattern. |
+| 19 | family | Tamar parent of Perez  ("Judas begat Phares and Zara of Thamar") | Matt.1.3 | correct | 'Judas begat Phares and Zara of Thamar': 'of Thamar' makes Tamar the mother of Perez. Found by the genealogy pattern. |
+| 20 | family | Shealtiel parent of Zerubbabel  ("Salathiel begat Zorobabel") | Matt.1.12 | correct | 'Salathiel begat Zorobabel': stated directly in Matthew (1 Chronicles 3:19 differs; the link follows this verse). Found by the genealogy pattern. |
 
 Result: 20 of 20 correct.
 
-This is the seventh draw. The sample is drawn from the mentions and links, so it changes whenever they change. It was redrawn after `curation/form_drops.csv` removed 19 wrong 'God' mentions from Jacob, and again as each book's names were indexed: Ruth, Mark, Matthew, Luke and John (each new book's mentions join the pool, so the same seed picks a new set). Every row was read again. Four of the eight mention rows fell in the Gospels this time (rows 2, 4, 7 and 8, one in Matthew, one in Luke and two in John); every name in John, Luke, Matthew, Mark and Ruth is also checked by Claude, entity by entity, in `reports/john-review.md`, `reports/luke-review.md`, `reports/matthew-review.md`, `reports/mark-review.md` and `reports/ruth-review.md`. The phrases that mention unnamed people (`curation/unnamed.csv`) are not name links and are left out of the pool.
+This is the eighth draw. The sample is drawn from the mentions and links, so it changes whenever they change. It was redrawn when the genealogy pattern (slice 5) added 118 parent links from Matthew 1 and Luke 3 to the family links; rows 15 to 20 are now six of those, each read against its verse. Rows 1 to 14 did not change. It was redrawn after `curation/form_drops.csv` removed 19 wrong 'God' mentions from Jacob, and again as each book's names were indexed: Ruth, Mark, Matthew, Luke and John (each new book's mentions join the pool, so the same seed picks a new set). Every row was read again. Four of the eight mention rows fell in the Gospels this time (rows 2, 4, 7 and 8, one in Matthew, one in Luke and two in John); every name in John, Luke, Matthew, Mark and Ruth is also checked by Claude, entity by entity, in `reports/john-review.md`, `reports/luke-review.md`, `reports/matthew-review.md`, `reports/mark-review.md` and `reports/ruth-review.md`. The phrases that mention unnamed people (`curation/unnamed.csv`) are not name links and are left out of the pool.
 
 An earlier draw (before the one-name-one-person fix) was also 20 of 20, but the gate 4 tests then found that TIPNR lists several people with the same name at some verses (three Jameses and two Simons in Acts 1:13 and 10:32, Claudius at verses where 'Caesar' is the reigning emperor). Those are now settled one occurrence at a time in `curation/occurrence_choices.csv`, and the build refuses to run if any name is claimed twice.
 
@@ -49,8 +49,9 @@ An earlier draw (before the one-name-one-person fix) was also 20 of 20, but the 
 - **Acts.14.25** And when they had preached the word in Perga, they went down into Attalia:
 - **Acts.21.8** And the next day we that were of Paul’s company departed, and came unto Caesarea: and we entered into the house of Philip the evangelist, which was one of the seven; and abode with him.
 - **Acts.21.3** Now when we had discovered Cyprus, we left it on the left hand, and sailed into Syria, and landed at Tyre: for there the ship was to unlade her burden.
-- **Acts.13.21** And afterward they desired a king: and God gave unto them Saul the son of Cis, a man of the tribe of Benjamin, by the space of forty years.
-- **Acts.7.8** And he gave him the covenant of circumcision: and so Abraham begat Isaac, and circumcised him the eighth day; and Isaac begat Jacob; and Jacob begat the twelve patriarchs.
-- **Acts.18.2** And found a certain Jew named Aquila, born in Pontus, lately come from Italy, with his wife Priscilla; (because that Claudius had commanded all Jews to depart from Rome:) and came unto them.
-- **Acts.5.1** But a certain man named Ananias, with Sapphira his wife, sold a possession,
-- **Ruth.1.2** And the name of the man was Elimelech, and the name of his wife Naomi, and the name of his two sons Mahlon and Chilion, Ephrathites of Bethlehemjudah. And they came into the country of Moab, and continued there.
+- **Luke.3.36** Which was the son of Cainan, which was the son of Arphaxad, which was the son of Sem, which was the son of Noe, which was the son of Lamech,
+- **Matt.1.8** And Asa begat Josaphat; and Josaphat begat Joram; and Joram begat Ozias;
+- **Matt.1.14** And Azor begat Sadoc; and Sadoc begat Achim; and Achim begat Eliud;
+- **Matt.1.7** And Solomon begat Roboam; and Roboam begat Abia; and Abia begat Asa;
+- **Matt.1.3** And Judas begat Phares and Zara of Thamar; and Phares begat Esrom; and Esrom begat Aram;
+- **Matt.1.12** And after they were brought to Babylon, Jechonias begat Salathiel; and Salathiel begat Zorobabel;
