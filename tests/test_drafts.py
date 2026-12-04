@@ -124,7 +124,7 @@ def test_other_draft_rules(ctx):
         (row(basis="curated"), "basis must be one of"),
         (row(type="cured"), "not in curation/edge_types.csv"),
         (row(object="nobody"), "unknown id"),
-        (row(ref="Luke.5.12", quote="behold a man full of leprosy"), "not a verse of an indexed book"),
+        (row(ref="Rom.16.3", quote="Greet Priscilla and Aquila"), "not a verse of an indexed book"),
     ]:
         _, probs = check(ctx, [bad])
         assert probs and msg in probs[0], (bad, probs)
@@ -209,7 +209,7 @@ def test_drafted_edges_can_be_queried_and_filtered(with_draft):
     d = b.edges(tier="drafted")
     assert [(e["subject"], e["object"], e["tier"]) for e in d] == [("peter", "lame-man-acts-3-2", "drafted")]
     assert all(e["tier"] == "curated" for e in b.edges(tier="curated"))
-    assert len(b.edges(tier=["curated", "drafted"])) == len(b.edges())
+    assert len(b.edges(tier=["curated", "pattern", "drafted"])) == len(b.edges())  # the three tiers cover every edge
     assert "lame-man-acts-3-2" in b.peter.healed            # accessors see every tier, with the tier on the evidence
     assert "lame-man-acts-3-2" not in b.peter.healed.curated()
     assert b.peter.healed.to_list()[0]["evidence"][0]["tier"] in ("curated", "drafted")
