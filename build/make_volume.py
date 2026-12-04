@@ -5,7 +5,8 @@ Usage: python build/make_volume.py [--db dist/acts-core.sqlite] [--sources sourc
 Writes index.html (the page, copied from build/volume.html), data.json (one record per located place,
 plus the text of every verse they need) and land.json (Natural Earth coastlines around the Mediterranean).
 Scripture comes from TIPNR's full reference lists, so it covers the whole Bible, not only Acts.
-Images are not stored here: the page searches Wikimedia Commons live, by each place's Wikidata ID.
+Images are not stored here: the page searches open collections live from the browser (Wikimedia Commons by each place's
+Wikidata ID; The Met, the Library of Congress and the David Rumsey Map Collection by its name and Wikidata label).
 """
 import argparse, json, re, shutil, sqlite3, sys
 from collections import Counter, defaultdict

@@ -55,8 +55,20 @@ Credit line: "Chronology views from Theographic Bible Metadata by Robert Rouse, 
 | Natural Earth 1:50m land, https://github.com/nvkelso/natural-earth-vector | Land outlines in `dist/maps/paul-journeys.svg` and `dist/volume/land.json` | public domain | `ca96624a56bd078437bca8184e78163e5039ad19` |
 
 The place volume `dist/volume/index.html` loads three.js (MIT) from jsDelivr when it is opened. Its Images thread
-searches Wikimedia Commons live and shows each file's thumbnail with its author and licence as Commons gives them,
-linking to the file page; no image is stored in this repository or its outputs.
+searches these open collections live from the viewer's browser, keyless, and shows each result's thumbnail (hot-linked
+from the collection's own image server) with the credit and licence the collection gives for it, linking to the item
+page. Every result is labelled "found by search, not checked". No image or record is stored in this repository or its
+outputs.
+
+| Collection | How the volume searches it | Licence shown per result |
+|---|---|---|
+| Wikimedia Commons, https://commons.wikimedia.org (API) | Files tagged as depicting the place's Wikidata item; its Commons category only when that finds little | The file's own licence and author, as Commons gives them |
+| The Metropolitan Museum of Art Collection API, https://metmuseum.github.io/ | The place's name (and Wikidata label); only open-access objects (`isPublicDomain`) | Public domain, The Met Open Access (CC0), with the object's credit line |
+| Library of Congress JSON API, https://www.loc.gov/apis/ | The place's name, filtered to items the Library files under that location, dated 1400 to 1950 | The item's rights advisory; for maps without one, the Geography and Map Division's statement ("free to use and reuse unless a Rights Advisory statement is present") |
+| David Rumsey Map Collection (LUNA API), https://www.davidrumsey.com | The place's name (and Wikidata label) | CC BY-NC-SA 3.0, the collection's licence, credited "David Rumsey Map Collection, David Rumsey Map Center, Stanford Libraries" |
+
+The volume is non-commercial, as the David Rumsey licence requires. The Library of Congress asks API users to keep to
+about 20 calls a minute; the volume makes one per place opened.
 
 The interactive map `dist/maps/paul-journeys.html` loads Leaflet (BSD-2-Clause) from cdnjs and map tiles from
 OpenStreetMap (data ODbL, "© OpenStreetMap contributors", shown on the map) when it is opened.
