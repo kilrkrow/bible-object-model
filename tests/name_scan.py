@@ -1,4 +1,4 @@
-"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth, Mark) and check it has an id.
+"""Gate 3 helper: find every capitalised name in the KJV text of the indexed books (Acts, Ruth, Matthew, Mark) and check it has an id.
 
 A token counts as a name candidate when it is capitalised and its lower-case form never
 occurs anywhere in the indexed books (so sentence-initial 'And', 'Then' drop out by themselves).
@@ -16,7 +16,8 @@ NOT_NAMES = {
     **{w: "sentence-initial word" for w in "Beware Canst Commanding Especially Fare Gird Howbeit Nevertheless "
        "Notwithstanding Opening Refrain Revilest Separate Sorrowing Testifying Understandest Whereupon Whiles "
        "Surely Intreat Hearest Ho "
-       "Stretch Whoso Making Thefts Yes Defraud Render Although Answerest Hail Ah Amen".split()},
+       "Stretch Whoso Making Thefts Yes Defraud Render Although Answerest Hail Ah Amen "
+       "Hallowed Wherewithal Sufficient".split()},
     # Aramaic words of Jesus, translated in the same verse (Mark 5:41; 7:34)
     "Talitha": "Aramaic word ('Talitha cumi ... Damsel, I say unto thee, arise')",
     "Ephphatha": "Aramaic word ('Ephphatha, that is, Be opened')",
@@ -26,6 +27,8 @@ NOT_NAMES = {
 NOT_NAMES_AT = {
     ("Mark.13.6", "Christ"): "the title as false claimants use it ('saying, I am Christ'), not Jesus",
     ("Mark.13.21", "Christ"): "the title as false claimants use it ('Lo, here is Christ'), not Jesus",
+    ("Matt.24.5", "Christ"): "the title as false claimants use it ('saying, I am Christ'), not Jesus",
+    ("Matt.24.23", "Christ"): "the title as false claimants use it ('Lo, here is Christ, or there'), not Jesus",
 }
 
 

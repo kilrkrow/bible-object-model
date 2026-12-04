@@ -28,7 +28,7 @@ TIPNR_FILE = "tipnr/Proper Nouns/TIPNR - Translators Individualised Proper Names
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 # Books whose names are indexed (people, places, mentions with positions): (OSIS code, TIPNR abbreviation).
 # Add a book here, rebuild, and fix what the gates report; every other book is text only.
-INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut"), ("Mark", "Mrk")]
+INDEXED_BOOKS = [("Acts", "Act"), ("Ruth", "Rut"), ("Mark", "Mrk"), ("Matt", "Mat")]
 TIPNR_TO_OSIS = {t: o for o, t in INDEXED_BOOKS}
 REF_RE = re.compile(r"\b(" + "|".join(t for _, t in INDEXED_BOOKS) + r")\.(\d+)\.(\d+)([a-z]?)")
 
@@ -370,7 +370,7 @@ def build_core(src, out):
     at = defaultdict(list)
     for (eid, ref, p_), (s_, _, _) in mentions.items():
         at[(ref, p_)].append(eid)
-    drop = []
+    drop, unsettled = [], []
     for (ref, p_), eids in sorted(at.items()):
         if len(eids) < 2:
             continue
@@ -381,8 +381,11 @@ def build_core(src, out):
         pick = [c for c in choices if c["ref"] == ref and c["form"] == base and c["occurrence"] == str(nth)] or \
                [c for c in choices if c["ref"] == "*" and c["form"] == base]
         if not pick or pick[0]["id"] not in eids:
-            sys.exit(f"{ref} position {p_} '{surface}' is claimed by {sorted(eids)}; add a row to curation/occurrence_choices.csv")
+            unsettled.append(f"{ref} position {p_} '{surface}' (occurrence {nth}) is claimed by {sorted(eids)}")
+            continue
         drop += [(eid, ref, p_) for eid in eids if eid != pick[0]["id"]]
+    if unsettled:  # all of them at once, so a new book's list can be settled in one pass
+        sys.exit("add rows to curation/occurrence_choices.csv:" + "".join("\n  " + u for u in unsettled))
     for k in drop:
         del mentions[k]
 

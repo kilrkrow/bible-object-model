@@ -81,7 +81,7 @@ def test_appearances_in_canonical_order(data):
 
 
 def test_other_books_fall_back_honestly(data):
-    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Ruth", "Mark", "Acts"]  # canonical order
+    assert [b["osis"] for b in data["books"] if b["indexed"]] == list(data["lists"]) == ["Ruth", "Matt", "Mark", "Acts"]  # canonical order
     assert len(data["books"]) == 66
     page = make_reader.render(data)
     assert "Names not yet indexed" in page
