@@ -1,6 +1,6 @@
 # Plan: relationships for the whole Bible, Gospels first
 
-**Status:** slices 0, 1 and 2 built (Mark's names: `reports/mark-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
+**Status:** slices 0, 1, 2 and 3 built (Mark's names: `reports/mark-review.md`); open questions decided 2026-11-29. **Written:** 2026-11-29.
 
 ## Why
 
@@ -86,6 +86,13 @@ These are proposed. Each needs a row in `edge_types.csv` with an inverse, kinds 
 
 `healed`, `raised`, `taught`, `baptized`, `chose`, `visited`, `spoke` and `preached` already exist and cover much of
 the narrative.
+
+Slice 3 added all fourteen, in the categories Calling and following (`called`, `followed`, `sent`), Opposition and
+trial (`questioned`, `accused`, `betrayed`, `denied`, `tried`, `crucified`), Acts done to people (`anointed`,
+`ate_with`, `forgave`) and Where people lived (`born_in`, `lived_in`). `born_in` has no verse in Mark; it is there for
+Matthew and Luke. The types an unnamed person can take part in (healed, raised, forgiven, crucified, a parent or
+child, and others) list `unnamed` in their kinds, and the build now checks every edge's ends against its type's
+kinds. In `tried`, the subject is the judge or council and the object stands trial.
 
 Before adding them: give `edge_types.csv` a `category` column (Family, Travel and letters, Speaking, Acts done to
 people, Opposition and trial, ...). The viewer then builds its filter groups from data instead of the hard-coded

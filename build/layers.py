@@ -369,6 +369,13 @@ def build(db, src, root, read_csv):
         for k in (s, o):
             if k not in ents:
                 problems.append(f"edge {s} {t} {o}: unknown id {k}")
+        if t in types:
+            # each end must be a kind the type allows (subject_kinds / object_kinds, `|`-separated)
+            for end, k, col in (("subject", s, "subject_kinds"), ("object", o, "object_kinds")):
+                allowed = (types[t].get(col) or "").split("|")
+                if k in ents and ents[k] not in allowed:
+                    problems.append(f"edge {s} {t} {o} {ref}: the {end} is a {ents[k]}, but {t} takes "
+                                    f"{' or '.join(allowed)} (edge_types.csv {col})")
         text = vtext.get(ref)
         if text is None:
             problems.append(f"edge {s} {t} {o}: no verse {ref}")

@@ -1,23 +1,37 @@
 type,inverse,accessor,inverse_accessor,subject_kinds,object_kinds,category,description
-parent_of,child_of,children,parents,person,person,Family,"The text says the subject begat, fathered or bore the object"
+parent_of,child_of,children,parents,person|unnamed,person|unnamed,Family,"The text says the subject begat, fathered or bore the object"
 descendant_of,ancestor_of,ancestors,descendants,person,person|group,Family,The object is an ancestor or tribe of the subject
-spouse_of,spouse_of,spouses,spouses,person,person,Family,Husband and wife
-sibling_of,sibling_of,siblings,siblings,person,person,Family,Brother or sister
-kin_of,kin_of,kin,kin,person,person,Family,A family tie the text leaves unspecified
+spouse_of,spouse_of,spouses,spouses,person|unnamed,person|unnamed,Family,Husband and wife
+sibling_of,sibling_of,siblings,siblings,person|unnamed,person|unnamed,Family,Brother or sister
+kin_of,kin_of,kin,kin,person|unnamed,person|unnamed,Family,A family tie the text leaves unspecified
 visited,visited_by,visited,visitors,person,place,Travel and letters,The subject was at the place; seq gives the narrative order
 wrote_to,written_to_by,wrote_to,written_to_by,person,person|place|group,Travel and letters,The subject sent a letter to the object
 preached,preached_by,sermons,preachers,person,speech,Speaking,The subject gave a sermon or public teaching discourse
 defended,defended_by,defenses,defenders,person,speech,Speaking,The subject made a defence before a hearing
 prayed,prayed_by,prayers,prayed_by,person,speech,Speaking,The subject prayed aloud
-spoke,spoken_by,speeches,speakers,person|group,speech,Speaking,The subject gave a speech or held a dialogue
-killed,killed_by,killed,killed_by,person,person,Acts done to people,The subject had the object put to death
-imprisoned,imprisoned_by,imprisoned,imprisoned_by,person,person,Acts done to people,The subject put the object in prison
-healed,healed_by,healed,healed_by,person,person,Acts done to people,The object was healed through the subject
-raised,raised_by,raised,raised_by,person,person,Acts done to people,The object was raised from the dead through the subject
-baptized,baptized_by,baptized,baptized_by,person,person,Acts done to people,The subject baptized the object
-taught,taught_by,taught,teachers,person,person,Acts done to people,The subject taught the object
+spoke,spoken_by,speeches,speakers,person|unnamed|group,speech,Speaking,The subject gave a speech or held a dialogue
+killed,killed_by,killed,killed_by,person|group,person|unnamed,Acts done to people,The subject had the object put to death
+imprisoned,imprisoned_by,imprisoned,imprisoned_by,person|group,person|unnamed,Acts done to people,The subject put the object in prison
+healed,healed_by,healed,healed_by,person,person|unnamed|group,Acts done to people,The object was healed through the subject
+raised,raised_by,raised,raised_by,person,person|unnamed,Acts done to people,The object was raised from the dead through the subject
+baptized,baptized_by,baptized,baptized_by,person,person|unnamed|group,Acts done to people,The subject baptized the object
+taught,taught_by,taught,teachers,person,person|unnamed|group,Acts done to people,The subject taught the object
 chose,chosen_by,chose,chosen_by,person,person,Acts done to people,The subject chose the object as a companion
 replaced,replaced_by,replaced,replaced_by,person,person,Acts done to people,The subject took the object's place
 heard_by,heard,heard_by,heard,person,person,Acts done to people,The subject's case was heard by the object (a trial or hearing)
 appealed_to,appealed_by,appealed_to,appealed_by,person,person|title,Acts done to people,The subject appealed to the object
+anointed,anointed_by,anointed,anointed_by,person|unnamed,person,Acts done to people,The subject anointed the object with oil or ointment
+ate_with,ate_with,ate_with,ate_with,person|unnamed|group,person|unnamed|group,Acts done to people,The two shared a meal
+forgave,forgiven_by,forgave,forgiven_by,person,person|unnamed|group,Acts done to people,The text says the subject forgave the object's sins
+called,called_by,called,called_by,person,person|unnamed|group,Calling and following,"The subject called the object to follow him (Mark 1:17, 2:14)"
+followed,followed_by,followed,followers,person|unnamed|group,person,Calling and following,The text says the subject followed the object
+sent,sent_by,sent,sent_by,person|group,person|unnamed|group,Calling and following,The subject sent the object on an errand or a mission
+questioned,questioned_by,questioned,questioned_by,person|unnamed|group,person,Opposition and trial,The subject put a challenging question to the object
+accused,accused_by,accused,accusers,person|unnamed|group,person,Opposition and trial,The subject accused the object before an authority
+betrayed,betrayed_by,betrayed,betrayed_by,person,person,Opposition and trial,The subject betrayed the object (Judas and Jesus)
+denied,denied_by,denied,denied_by,person,person,Opposition and trial,The subject denied knowing the object (Peter's denials)
+tried,tried_by,tried,tried_by,person|group|title,person,Opposition and trial,"The object stood before the subject, a judge or a council, to be tried"
+crucified,crucified_by,crucified,crucified_by,person|group,person|unnamed,Opposition and trial,"The subject crucified the object, or had the object crucified (the two thieves too)"
+born_in,birthplace_of,birthplace,born_here,person,place,Where people lived,The text says the subject was born at the place
+lived_in,home_of,homes,residents,person|unnamed|group,place,Where people lived,"The text says the subject lived at the place, or came from it as home"
 same_as,same_as,same_as,same_as,unnamed,unnamed,Parallel accounts,"Two unnamed people from different accounts are the same person: a claim with a reason, from curation/parallels.csv; both ids stay"
