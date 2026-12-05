@@ -1,0 +1,28 @@
+# The names of God: one row per name, with the word under the English, its Strong's number and the KJV's forms.
+# build/divine_names.py tags occurrences in the text only where the KJV itself shows the name: its capitals
+# (LORD and GOD stand for YHWH), its transliterations (JEHOVAH, JAH, Jehovah-jireh...), and a few phrases. Rows with
+# no `tags` are catalogue only until a lemma layer can find them: Elohim, Adonai, Shaddai, Elyon and the Greek names
+# sit under "God", "Lord", "Almighty" and "most High", which the KJV also uses for other words.
+# Strong's numbers: the H and G numbers of Strong's concordance, as STEPBible uses them (G numbers zero-padded).
+id,name,original,language,strong,meaning,kjv_forms,tags,note
+yhwh,YHWH,יהוה,Hebrew,H3068,"The personal name of God; Exodus 3:14-15 ties it to ""I AM""",LORD | GOD | JEHOVAH,yes,"The KJV prints it LORD in capitals, or GOD where Adonai stands beside it (Lord GOD), and JEHOVAH four times. Until the Hebrew layer exists, a capital LORD may also be Yah, its short form."
+yah,Yah,יָהּ,Hebrew,H3050,"The short form of YHWH, as in hallelujah",JAH | LORD,yes,"JAH once (Psalm 68:4); LORD in ""LORD JEHOVAH"" (Isaiah 12:2, 26:4) and elsewhere, which only the Hebrew layer can tell apart."
+ehyeh,I AM,אֶהְיֶה,Hebrew,H1961,"""I am"" or ""I will be"", the name God gives Moses at the bush",I AM THAT I AM | I AM,yes,Exodus 3:14 only.
+yhwh-jireh,Jehovah-jireh,יְהוָה יִרְאֶה,Hebrew,H3070,"""The LORD will see"" or ""will provide""",Jehovah-jireh,yes,"Abraham's name for the place on the mount (Genesis 22:14)."
+yhwh-nissi,Jehovah-nissi,יְהוָה נִסִּי,Hebrew,H3071,"""The LORD is my banner""",Jehovah-nissi,yes,Moses's name for his altar (Exodus 17:15).
+yhwh-shalom,Jehovah-shalom,יְהוָה שָׁלוֹם,Hebrew,H3073,"""The LORD is peace""",Jehovah-shalom,yes,Gideon's name for his altar (Judges 6:24).
+yhwh-tsidkenu,The LORD our righteousness,יְהוָה צִדְקֵנוּ,Hebrew,H3072,"""The LORD our righteousness""",THE LORD OUR RIGHTEOUSNESS | The LORD our righteousness,yes,Jeremiah 23:6 and 33:16.
+yhwh-tsebaoth,The LORD of hosts,יְהוָה צְבָאוֹת,Hebrew,H6635,"""The LORD of armies""",LORD of hosts,yes,"Strong's number of tsebaoth, ""hosts""; the phrase is YHWH with it."
+el-elohe-israel,El-elohe-Israel,אֵל אֱלֹהֵי יִשְׂרָאֵל,Hebrew,H0415,"""God, the God of Israel""",El-elohe-Israel,yes,Jacob's name for his altar (Genesis 33:20).
+elohim,Elohim,אֱלֹהִים,Hebrew,H0430,"God; plural in form, used with singular verbs for the God of Israel",God | gods,,"Also used of other gods and of judges, so ""God"" alone can't be tagged without the Hebrew layer."
+el,El,אֵל,Hebrew,H0410,"God, mighty one",God,,"In compounds such as El Shaddai and El Elyon."
+eloah,Eloah,אֱלוֹהַּ,Hebrew,H0433,God,God,,Mostly in Job.
+adonai,Adonai,אֲדֹנָי,Hebrew,H0136,"""My Lord""; used only of God",Lord,,"The KJV also prints ""Lord"" for adon, used of men, so only the Hebrew layer can tag it."
+shaddai,Shaddai,שַׁדַּי,Hebrew,H7706,Almighty,Almighty,,"With El in Genesis 17:1, ""God Almighty""."
+elyon,Elyon,עֶלְיוֹן,Hebrew,H5945,Most High,most High | Highest,,"Also an ordinary adjective, ""upper"", so the Hebrew layer must decide."
+theos,Theos,θεός,Greek,G2316,God,God,,Also used of other gods (Acts 14:11).
+kyrios,Kyrios,κύριος,Greek,G2962,"Lord, master",Lord | LORD,,"The New Testament's word where it quotes YHWH; the KJV then prints LORD in capitals."
+hypsistos,Hypsistos,ὕψιστος,Greek,G5310,Highest,most High | Highest,,
+pantokrator,Pantokrator,παντοκράτωρ,Greek,G3841,Almighty,Almighty,,Revelation and 2 Corinthians 6:18.
+abba,Abba,ἀββα,Aramaic,G0005,"Father, an Aramaic form of address",Abba,yes,"Mark 14:36, Romans 8:15, Galatians 4:6."
+eloi,Eloi / Eli,ἐλωΐ / ἠλί,Aramaic,G1682,"""My God""",Eloi | Eli,yes,"The cry from the cross (Mark 15:34, Matthew 27:46, where G2241 ""Eli"" is the Hebrew form). Eli the priest is someone else."
