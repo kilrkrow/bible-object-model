@@ -36,9 +36,10 @@ TIPNR's licence asks that changes be noted. Every change we make to TIPNR's vers
 A spelling TIPNR lists that we do not use as a KJV name for that entity (for example 'God', an ESV/NIV rendering in
 the Israel record) is a row in `curation/form_drops.csv`, copied into `corrections` as action `drop-form`.
 
-Two layers are made by this project's own code from those sources, and are machine drafts, not checked data:
-the KJV-to-Greek word alignment (`alignments`, method `model1` or `model1+gloss`) and the speakers with basis
-`drafted` in `utterances`. Each row says which it is.
+Three layers are made by this project's own code from those sources, and are machine drafts, not checked data:
+the KJV-to-Greek word alignment (`alignments`, method `model1` or `model1+gloss`), the KJV-to-Hebrew links for the
+names of God (`hebrew_alignments`, method `model1-names`, basis `drafted`) and the speakers with basis `drafted` in
+`utterances`. Each row says which it is.
 
 The MIT licence of the KJV JSON packaging (copyright Arul John) requires its notice to travel with copies of
 that packaging. We ship the verse text, not the JSON files; the notice is in `sources/kjv/LICENSE` after a fetch.

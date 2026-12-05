@@ -8,6 +8,7 @@ Layers written here
   tokens                 KJV words of Acts and John with character spans
   greek_words, lexicon   the Greek (Textus Receptus readings) of Acts and John from STEPBible TAGNT
   hebrew_words, hebrew_senses, lexicon  the Hebrew of the whole OT from STEPBible TAHOT and TBESH (build/hebrew.py)
+  hebrew_alignments      each KJV word for God in the OT linked to the Hebrew name under it (build/hebrew_align.py)
   alignments             each KJV content word linked to the Greek word it translates (machine-drafted)
   speeches, utterances   who is speaking which characters of which verse, with a basis for each span
 """
@@ -16,6 +17,7 @@ from collections import Counter, defaultdict
 
 import drafts
 import hebrew
+import hebrew_align
 from redletter import parse_osis, carry_spans
 
 TOKEN_BOOKS = ("John", "Acts")
@@ -585,6 +587,7 @@ def build(db, src, root, read_csv):
     # --- Hebrew words, senses and lexicon for the whole OT
     ps, heb_stats = hebrew.build(db, src, [o for _, o in BOOKS[:39]])
     problems += ps
+    heb_stats.update(hebrew_align.build(db, vtext))  # KJV divine names to the Hebrew under them (machine-drafted)
     stats = {
         **heb_stats,
         "tokens": db.execute("SELECT count(*) FROM tokens").fetchone()[0],
