@@ -184,7 +184,7 @@ def report(db_path=ROOT / "dist/acts-core.sqlite", out=ROOT / "reports/divine-na
     lines += ["", f"## Capitals in the displayed text that the printed KJV does not have ({len(extra)})", "",
               "Not tagged: the printed KJV has \"Lord\" or \"God\" at these places, or the word is an excepted "
               "inscription. First few: " + ", ".join(f"{r} ({w})" for r, w in extra[:12]) + "."]
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")  # the same bytes on every platform
     print(f"wrote {out}")
 
 
