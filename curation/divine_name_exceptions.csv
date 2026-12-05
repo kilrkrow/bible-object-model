@@ -1,0 +1,10 @@
+# Places where the KJV's capitals do not stand for YHWH, or stand for another name. build/divine_names.py reads this
+# before tagging capitals. `word` is the capitalised word as printed; `nth` counts that word in the verse, from 1.
+# `name` empty means: do not tag it.
+ref,word,nth,name,reason
+Isa.12.2,LORD,1,yah,"""the LORD JEHOVAH"" is Yah YHWH in the Hebrew: this LORD is Yah"
+Isa.26.4,LORD,1,yah,"""the LORD JEHOVAH"" is Yah YHWH in the Hebrew: this LORD is Yah"
+Deut.28.58,GOD,1,,"""THE LORD THY GOD"" is printed in capitals as a title; GOD here is Elohim, not YHWH"
+Acts.17.23,GOD,1,,"""TO THE UNKNOWN GOD"" is the inscription on a pagan altar (Greek theos), not the divine name"
+Rev.19.16,LORD,1,,"""LORD OF LORDS"" is a title on Christ's vesture (Greek kyrios), printed in capitals as an inscription"
+Ezek.17.24,LORD,3,,"The OSIS edition repeats the clause ""I the LORD have brought down the high tree..."" once more than the printed KJV; the displayed text is right, so the repeated LORD is not tagged"
