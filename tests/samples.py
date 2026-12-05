@@ -2,6 +2,7 @@
 
     python tests/samples.py alignment   # 40 random aligned KJV words of Acts and John
     python tests/samples.py speakers    # 20 random drafted speech spans, and 20 with a named speaker
+    python tests/samples.py hebrew-names  # 40 random KJV divine-name words of the OT and the Hebrew linked to each
 """
 import pathlib, random, sqlite3, sys
 
@@ -21,9 +22,24 @@ def speakers(db, n=20, seed=20261125, named_only=False):
     return random.Random(seed).sample(rows, n)
 
 
+def hebrew_names(db, n=40, seed=20261204, rare=False):
+    """rare=True: only the forms other than LORD and God (Lord, GOD, Almighty, most High, hosts, JEHOVAH, JAH)."""
+    rows = db.execute("""SELECT a.ref, a.kjv, a.start, h.word, h.translit, a.dstrong, s.gloss, h.english, a.score, v.text
+        FROM hebrew_alignments a JOIN hebrew_words h ON h.ref=a.ref AND h.idx=a.hebrew_idx
+        JOIN hebrew_senses s ON s.dstrong=a.dstrong JOIN verses v ON v.ref=a.ref"""
+        + (" WHERE replace(replace(a.kjv, '’s', ''), '''s', '') NOT IN ('LORD', 'God')" if rare else "")
+        + " ORDER BY a.ref, a.token_idx").fetchall()
+    return random.Random(seed).sample(rows, n)
+
+
 if __name__ == "__main__":
     db = sqlite3.connect(CORE)
-    if sys.argv[1:] == ["alignment"]:
+    if sys.argv[1:] == ["hebrew-names"]:
+        for i, r in enumerate(hebrew_names(db), 1):
+            print(i, *r)
+        for i, r in enumerate(hebrew_names(db, n=20, seed=1204, rare=True), 1):
+            print("rare", i, *r)
+    elif sys.argv[1:] == ["alignment"]:
         for i, r in enumerate(alignment(db), 1):
             print(i, *r)
     else:

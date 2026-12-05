@@ -180,7 +180,7 @@ def speaker_lemma_crosstab(lemmas: list[str], books: list[str] | None = None, ba
 def run_sql(query: str, limit: int = 200) -> str:
     """One read-only SQL SELECT against the core data file, for anything the named tools do not cover.
     Tables: verses, books, entities, aliases, mentions, edges, edge_types, speeches, utterances, tokens,
-    greek_words, hebrew_words, hebrew_senses, lexicon, alignments, place_sites, claims. Writes, ATTACH and PRAGMA are refused."""
+    greek_words, hebrew_words, hebrew_senses, hebrew_alignments, lexicon, alignments, place_sites, claims. Writes, ATTACH and PRAGMA are refused."""
     try:
         return _j(bible.sql(query, limit=min(limit, 1000)))
     except ValueError as e:
