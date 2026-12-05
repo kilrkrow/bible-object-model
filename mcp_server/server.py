@@ -163,8 +163,8 @@ def words_in_verse(reference: str) -> str:
 
 @mcp.tool()
 def lemma_usage(lemma: str, book: str | None = None) -> str:
-    """Where a Greek lemma occurs in the NT and how the KJV renders it in Acts and John.
-    lemma is a Strong's number (G0025), a Greek lemma (ἀγαπάω) or a transliteration (agapaō)."""
+    """Where a Greek lemma occurs in the NT, or a Hebrew one in the OT, and how the KJV renders it in Acts and John.
+    lemma is a Strong's number (G0025, H0430), a lemma (ἀγαπάω) or a transliteration (agapaō)."""
     return _j(bible.lemma_usage(lemma, book))
 
 
@@ -180,7 +180,7 @@ def speaker_lemma_crosstab(lemmas: list[str], books: list[str] | None = None, ba
 def run_sql(query: str, limit: int = 200) -> str:
     """One read-only SQL SELECT against the core data file, for anything the named tools do not cover.
     Tables: verses, books, entities, aliases, mentions, edges, edge_types, speeches, utterances, tokens,
-    greek_words, lexicon, alignments, place_sites, claims. Writes, ATTACH and PRAGMA are refused."""
+    greek_words, hebrew_words, hebrew_senses, lexicon, alignments, place_sites, claims. Writes, ATTACH and PRAGMA are refused."""
     try:
         return _j(bible.sql(query, limit=min(limit, 1000)))
     except ValueError as e:
