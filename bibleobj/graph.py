@@ -247,12 +247,18 @@ class GraphMixin:
         return sorted({r[0] for r in rows})
 
     def lemma_usage(self, query, book=None):
-        """Where a Greek lemma (Strong's number, lemma or transliteration) occurs, and how the KJV renders it."""
+        """Where a Greek or Hebrew lemma (Strong's number, lemma or transliteration) occurs, and how the KJV renders it.
+
+        Greek covers Acts and John, Hebrew the whole OT. KJV renderings come from the drafted alignment, which covers
+        the Greek of Acts and John only so far."""
         strongs = self._strongs(query)
         out = []
         for s in strongs:
             lex = self._q("SELECT * FROM lexicon WHERE strong=?", s)
-            occ = self._q("SELECT ref, idx, word FROM greek_words WHERE strong=?", s)
+            if s.startswith("H"):  # a few Hebrew words have two roots (Hallelujah: praise + Yah); `parts` has both
+                occ = self._q("SELECT ref, idx, word FROM hebrew_words WHERE strong=? OR parts LIKE ?", s, "%{" + s + "%")
+            else:
+                occ = self._q("SELECT ref, idx, word FROM greek_words WHERE strong=?", s)
             if book:
                 occ = [o for o in occ if o["ref"].split(".")[0] == book]
             occ.sort(key=lambda o: (ref_order(o["ref"]), o["idx"]))
@@ -264,7 +270,7 @@ class GraphMixin:
                         "verses": sorted({o["ref"] for o in occ}, key=ref_order),
                         "kjv_renderings": dict(kjv.most_common())})
         return {"query": query, "lemmas": out,
-                "note": "" if strongs else "No lemma matched; try a Strong's number like G0025 or a lemma like ἀγαπάω."}
+                "note": "" if strongs else "No lemma matched; try a Strong's number like G0025 or H0430, or a lemma like ἀγαπάω."}
 
     # ----------------------------------------------------------- speakers
     def who_speaks(self, reference):
@@ -289,7 +295,7 @@ class GraphMixin:
         strongs = []
         for q in lemmas:
             strongs += self._strongs(q)
-        strongs = sorted(set(strongs))
+        strongs = sorted({s for s in strongs if s.startswith("G")})  # the speaker layer covers Acts and John
         if not strongs:
             return {"lemmas": [], "rows": [], "note": "No lemma matched."}
         spans = defaultdict(list)

@@ -7,6 +7,7 @@ Layers written here
   edge_types, edges      the typed relationship graph; `relations` and `itinerary` become views over it
   tokens                 KJV words of Acts and John with character spans
   greek_words, lexicon   the Greek (Textus Receptus readings) of Acts and John from STEPBible TAGNT
+  hebrew_words, hebrew_senses, lexicon  the Hebrew of the whole OT from STEPBible TAHOT and TBESH (build/hebrew.py)
   alignments             each KJV content word linked to the Greek word it translates (machine-drafted)
   speeches, utterances   who is speaking which characters of which verse, with a basis for each span
 """
@@ -14,6 +15,7 @@ import json, math, re, sys, unicodedata
 from collections import Counter, defaultdict
 
 import drafts
+import hebrew
 from redletter import parse_osis, carry_spans
 
 TOKEN_BOOKS = ("John", "Acts")
@@ -580,7 +582,11 @@ def build(db, src, root, read_csv):
             db.execute("INSERT INTO lexicon VALUES(?,?,?,?,?,?)", (s, "Greek", L["lemma"], L["translit"], L["gloss"], "TBESG"))
         elif s in first_lemma:
             db.execute("INSERT INTO lexicon VALUES(?,?,?,?,?,?)", (s, "Greek", first_lemma[s][0], "", first_lemma[s][1], "TAGNT"))
+    # --- Hebrew words, senses and lexicon for the whole OT
+    ps, heb_stats = hebrew.build(db, src, [o for _, o in BOOKS[:39]])
+    problems += ps
     stats = {
+        **heb_stats,
         "tokens": db.execute("SELECT count(*) FROM tokens").fetchone()[0],
         "content_tokens": sum(1 for ref in refs for w in WORD_RE.findall(vtext[ref]) if w.lower() not in STOP),
         "aligned": db.execute("SELECT count(*) FROM alignments").fetchone()[0],

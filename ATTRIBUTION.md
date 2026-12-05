@@ -1,6 +1,6 @@
 # Attribution and licences
 
-This project builds two data files from six sources, plus a map background. Each source is pinned
+This project builds two data files from seven sources, plus a map background. Each source is pinned
 to an exact commit in `sources.lock.json`, and every file used is checked by SHA-256 before a build.
 
 ## Core file: `dist/acts-core.sqlite` (and the Obsidian vault, maps and MCP answers made from it)
@@ -14,6 +14,7 @@ Nothing share-alike is in it.
 | STEPBible TIPNR, Tyndale House Cambridge, https://github.com/STEPBible/STEPBible-Data | Who and where each name is, descriptions, Strong's numbers, references | CC BY 4.0 | `5de0a47f35f0fc13dfe1430d104e5db8a4285f9c` |
 | OpenBible.info Bible Geocoding Data, https://github.com/openbibleinfo/Bible-Geocoding-Data | Coordinates and confidence for places; their Wikidata and Pleiades IDs (`place_links`); the photo OpenBible chose for each place (the volume shows it from Wikimedia Commons with its credit) | CC BY 4.0 | `7eb18a5ee62f27b9b93bd6689ea272d76dd23b8f` |
 | STEPBible TAGNT (Translators Amalgamated Greek NT) and TBESG (Translators Brief lexicon of Extended Strongs for Greek), Tyndale House Cambridge, https://github.com/STEPBible/STEPBible-Data | The Greek words of the NT with Strong's numbers, morphology and English glosses (we keep the Textus Receptus readings, the KJV's Greek base), and the Greek lemma for each Strong's number | CC BY 4.0 | `5de0a47f35f0fc13dfe1430d104e5db8a4285f9c` |
+| STEPBible TAHOT (Translators Amalgamated Hebrew OT) and TBESH (Translators Brief lexicon of Extended Strongs for Hebrew), Tyndale House Cambridge, https://github.com/STEPBible/STEPBible-Data | The Hebrew words of the whole OT with Strong's numbers (plain and disambiguated), prefixes and suffixes, ETCBC morphology and English glosses, filed under the English verse numbers; the Hebrew lemma and gloss for each number | CC BY 4.0 | `5de0a47f35f0fc13dfe1430d104e5db8a4285f9c` |
 | KJV in OSIS XML from the open-bibles collection, https://github.com/seven1m/open-bibles | Its red-letter markup (which words of John and Acts are Jesus speaking); for the laid-out edition of Ruth (`dist/edition/`), also its paragraphs and the italic supplied words | public domain | `8b330654ade69f7c96268c761da18dc83a1f49b7` |
 | Hand curation for this project (`curation/`) | Ids for hard names, KJV spellings, people groups, corrections, the typed relationships (`edges.csv`, `relations.csv`, `paul_itinerary.csv`; Ruth's are in `edges.csv`), the open list of relationship types (`edge_types.csv`), speech boundaries (`speeches.csv`) | CC BY 4.0 | this repository |
 
@@ -22,6 +23,13 @@ Required credit lines:
 - "Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table."
 - "Geocoding data from OpenBible.info, CC BY 4.0."
 - "Greek New Testament and lexicon data from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0."
+- "Hebrew Old Testament and lexicon data from STEPBible.org, Tyndale House, Cambridge (TAHOT, TBESH), CC BY 4.0."
+
+STEPBible's licence asks that changes be noted. From TAHOT we leave out 14 word lines that are empty Qere/Ketiv
+placeholders with no Strong's number, keep only the first of two root numbers in `strong` and `dstrong` for the 37
+words that have two (both stay in `parts`), and drop the punctuation marks from the Hebrew word. For 21 numbers TAHOT
+uses and TBESH does not list (H0430J "gods", for one), the lemma and gloss come from TAHOT's own expanded tags, and
+`hebrew_senses.source` says `TAHOT`.
 
 TIPNR's licence asks that changes be noted. Every change we make to TIPNR's verse links is a row in
 `curation/mention_corrections.csv` with a reason, and is copied into the `corrections` table of the data file.
