@@ -523,6 +523,13 @@ def build_core(src, out):
     if problems:
         db.close()
         sys.exit("layer problems:\n  " + "\n  ".join(problems))
+    # --- the names of God, where the printed KJV shows them (build/divine_names.py)
+    import divine_names
+    problems, dn_stats = divine_names.build(db, src, ROOT)
+    if problems:
+        db.close()
+        sys.exit("divine name problems:\n  " + "\n  ".join(problems))
+    layer_stats.update(dn_stats)
     meta["layer_stats"] = json.dumps(layer_stats, sort_keys=True)
 
     # --- canonical content hash, then compact

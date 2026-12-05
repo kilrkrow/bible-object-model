@@ -266,6 +266,31 @@ class GraphMixin:
         return {"query": query, "lemmas": out,
                 "note": "" if strongs else "No lemma matched; try a Strong's number like G0025 or a lemma like ἀγαπάω."}
 
+    # ----------------------------------------------------------- names of God
+    def divine_names(self):
+        """The names of God (curation/divine_names.csv), each with how often the text is tagged with it. Names
+        marked tagged=0 are in the catalogue only: they sit under words the KJV also uses for other things."""
+        rows = self._q("""SELECT n.*, count(m.ref) AS occurrences FROM divine_names n
+                          LEFT JOIN divine_name_mentions m ON m.name_id = n.id GROUP BY n.id""")
+        return sorted(rows, key=lambda r: (-r["occurrences"], r["id"]))
+
+    def divine_name(self, query, book=None):
+        """Where one name of God stands in the text: by id (yhwh), name (YHWH, Jehovah-jireh) or Strong's number.
+        Each occurrence has its character span in the displayed verse, the form the printed KJV uses, and its basis."""
+        q = query.strip()
+        hit = self._q("""SELECT * FROM divine_names WHERE id=lower(?) OR lower(name)=lower(?) OR strong=upper(?)""", q, q, q)
+        if not hit:
+            return {"query": query, "name": None, "occurrences": [],
+                    "note": "No name of God matched; try yhwh, Jehovah-jireh or H3068 (see divine_names())."}
+        n = hit[0]
+        occ = self._q("SELECT ref, pos, len, surface, printed, basis, note FROM divine_name_mentions WHERE name_id=?",
+                      n["id"])
+        if book:
+            occ = [o for o in occ if o["ref"].split(".")[0] == book]
+        occ.sort(key=lambda o: (ref_order(o["ref"]), o["pos"]))
+        return {"query": query, "name": n, "count": len(occ), "occurrences": occ,
+                "printed_forms": dict(Counter(o["printed"] for o in occ).most_common())}
+
     # ----------------------------------------------------------- speakers
     def who_speaks(self, reference):
         from .api import parse_ref
