@@ -286,3 +286,44 @@ def test_every_listed_verse_has_its_text(data):
     # the list renders each appearance from the embedded verses, so every mention's verse must be there
     missing = {r for occ in data["mentions"].values() for r, *_ in occ if r not in data["verses"]}
     assert not missing, sorted(missing)[:5]
+
+
+# ---- the Names of God view: a panel, a page per name (#god/<id>) and a lens over the text
+
+def test_god_names_cover_the_catalogue(data, db):
+    names = {n["id"]: n for n in data["god"]["names"]}
+    assert set(names) == {r[0] for r in db.execute("SELECT id FROM divine_names")}
+    assert names["yhwh"]["count"] > 6500 and names["elohim"]["count"] > 2000  # Elohim needs the Hebrew layer
+    for n in names.values():
+        assert n["count"] == sum(c for _, c in n["books"])
+        assert n["verses"] >= len(n["sample"]) and all(r in data["verses"] for r, _ in n["sample"])
+    # rare names ship every verse; a common one ships its first verse in each book
+    assert [r for r, _ in names["shaddai"]["sample"]][:1] == ["Gen.17.1"] and len(names["shaddai"]["sample"]) == names["shaddai"]["verses"]
+    assert len(names["yhwh"]["sample"]) == len(names["yhwh"]["books"])
+
+
+def test_god_lens_spans_are_the_words(data):
+    words = data["god"]["words"]
+    for ref, hs in data["god"]["hits"].items():
+        text = data["verses"][ref]
+        for s, e, key, basis in hs:
+            assert key in words and basis in "hgk"
+            w = text[s:e]
+            assert w and w[0].isupper() or key in {"H6635", "yhwh-tsebaoth"} or w.lower() in {"most high", "highest"}, (ref, w, key)
+        assert all(a[1] <= b[0] for a, b in zip(hs, hs[1:])), ref  # no overlaps: each word once
+
+
+def test_god_lens_reads_the_original(data):
+    hit = lambda ref: [(data["verses"][ref][s:e], data["god"]["words"][k]["short"], b) for s, e, k, b in data["god"]["hits"][ref]]  # noqa: E731
+    assert hit("Ruth.1.20") == [("Almighty", "Shaddai", "h")]                    # Naomi's "the Almighty": Shaddai
+    assert ("God", "Elohim", "h") in hit("Ruth.1.16")                             # thy God my God
+    assert hit("John.20.28")[-1] == ("God", "Theos", "g")                         # my Lord and my God
+    assert hit("Mark.15.34")[0] == ("Eloi", "Eloi", "k")
+    assert hit("Gen.22.14")[0] == ("Jehovahjireh", "YHWH Yireh", "k")            # a compound wins over its parts
+    assert [x[1] for x in hit("Jer.23.6")] == ["YHWH Tsidkenu"]
+    assert [x[1] for x in hit("Gen.17.1")] == ["YHWH", "Shaddai", "El"]           # the Almighty God: El Shaddai
+
+
+def test_god_view_is_wired_into_the_page():
+    assert "function godCard(id)" in PAGE_SRC and "r.kind === 'god'" in PAGE_SRC and 'data-t="god"' in PAGE_SRC
+    assert "{id: 'god-names', title: 'Names of God', on: false, god: true" in PAGE_SRC  # a real switch, not "coming"
