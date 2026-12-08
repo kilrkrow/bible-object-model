@@ -39,6 +39,7 @@ a{color:var(--graph)}
 .title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 h1{margin:0;font:600 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 select{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 8px;max-width:70vw}
+/*NAV_CSS*/
 .crumbs{display:flex;flex-wrap:wrap;gap:4px;font-size:13px;color:var(--muted)}
 .crumbs button{background:none;border:0;padding:1px 4px;border-radius:3px;cursor:pointer;color:var(--ink)}
 .crumbs button:hover{background:rgba(255,255,255,.07)}
@@ -89,6 +90,7 @@ svg.map{display:block;width:100%;height:auto;background:var(--ground2);border-ra
   <div id="labels"></div>
   <div class="hud">
     <div class="title"><h1>Place volume</h1><label for="pick" class="note" style="position:absolute;left:-9999px">Place</label><select id="pick"></select></div>
+    <!--NAV-->
     <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
   </div>
   <div class="legend" id="legend"></div>
@@ -727,5 +729,6 @@ Promise.all([fetch("data.json").then(r => r.json()), fetch("land.json").then(r =
   loop();
 }).catch(e => { $("#panel").innerHTML = `<h2>The data did not load</h2><p>${esc(e.message)}. Build it with <code>python build/make_volume.py</code> and serve the folder over http.</p>`; });
 </script>
+<script>/*NAV_JS*/</script>
 </body>
 </html>

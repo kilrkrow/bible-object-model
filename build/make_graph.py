@@ -19,9 +19,10 @@ from collections import Counter
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
-from make_volume import OSIS, book_name  # noqa: E402  (canonical book order, display names)
+from make_volume import OSIS, SECTIONS, book_name  # noqa: E402  (canonical book order, display names)
 
-import drafts  # noqa: E402  (the build's tiers: which basis values are drafted)
+import drafts  # noqa: E402
+import nav  # noqa: E402  (the one navigation every view renders from)  (the build's tiers: which basis values are drafted)
 
 KIND_SHAPE = {"person": "dot", "unnamed": "dot", "place": "square", "group": "triangle", "speech": "diamond"}
 
@@ -149,6 +150,21 @@ def graph_data():
     return data
 
 
+def scope_text(books):
+    """The books the graph holds relationships for, in Bible order, as a short phrase for the page's intro. A section
+    with more than five books (the letters) is given as a range. Derived from the data, so it cannot fall behind it.
+    `books` is data["books"]: [osis, name, edge count], in canonical order."""
+    name = {o: n for o, n, _ in books}
+    parts = []
+    for _testament, label, osis in SECTIONS:
+        have = [o for o in osis if o in name]
+        if len(have) > 5:
+            parts.append(f"the {label.lower()} from {name[have[0]]} to {name[have[-1]]}")
+        else:
+            parts.extend(name[o] for o in have)
+    return ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else "".join(parts)
+
+
 def main(out=ROOT / "dist/graph"):
     write_page(graph_data(), out)
 
@@ -157,7 +173,9 @@ def write_page(data, out):
     nodes, links = data["nodes"], data["edges"]
     js = (ROOT / "build/vendor/vis-network.min.js").read_text(encoding="utf-8")
     page = PAGE.replace("/*VIS*/", js.replace("</script", "<\\/script")) \
-               .replace("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+               .replace("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")) \
+               .replace("/*SCOPE*/", html.escape(scope_text(data["books"])))
+    page = nav.inject(page, "graph")
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
     print(f"graph: {out / 'index.html'} ({len(nodes)} nodes, {len(links)} edges, {len(data['types'])} types)")
@@ -175,6 +193,8 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;p
 #detail{border-right:0;border-left:1px solid var(--line)}
 h1{font-size:16px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
 p.small{color:var(--muted);font-size:12px;margin:0 0 8px}
+/*NAV_CSS*/
+.modes{margin:0 0 10px}
 label.t{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
 label.t .sw{width:22px;height:4px;border-radius:2px;flex:none}label.t .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
@@ -197,7 +217,8 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
 <div id="app">
 <aside>
   <h1>Relationship graph</h1>
-  <p class="small">Acts, Ruth and Paul's letters, KJV. Click a person or place to centre on it and list its relationships by type. Every line rests on a verse; click a line to see the quote.</p>
+  <!--NAV-->
+  <p class="small">/*SCOPE*/, KJV. Click a person or place to centre on it and list its relationships by type. Every line rests on a verse; click a line to see the quote.</p>
   <input type="search" id="q" placeholder="Find a person, place or speech" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qres">
   <div id="qres" role="listbox" hidden></div>
   <p id="qmsg" class="small" role="status" hidden></p>
@@ -212,7 +233,6 @@ a.btn{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(-
   <div id="filters"></div>
   <h2>Shapes</h2>
   <div class="legend"><span>● person</span><span style="color:#7d8fa6">● unnamed person</span><span>■ place</span><span>▲ group</span><span>◆ speech</span></div>
-  <p class="small"><a href="../reader/index.html">Book companion (reader)</a></p>
   <p class="small" id="hash"></p>
 </aside>
 <div id="stage"><div id="net"></div><div id="empty" hidden></div></div>
@@ -451,7 +471,8 @@ if (!/^#node\//.test(location.hash) && !wholeOk) {
   if (top) centreOn(top[0]);
 }
 fromHash();
-</script></body></html>
+</script>
+<script>/*NAV_JS*/</script></body></html>
 """
 
 if __name__ == "__main__":

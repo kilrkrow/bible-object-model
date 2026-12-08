@@ -8,12 +8,13 @@ Greek words, its speakers and the relations it states), graph.json (the entities
 route) and land.json (Natural Earth coastlines, shared with the place volume). The page is one more way to look at the
 same data as the reader, the graph and the volume; it replaces none of them.
 """
-import argparse, json, shutil, sqlite3, sys
+import argparse, json, sqlite3, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "build"))
 from make_volume import land  # noqa: E402
+import nav  # noqa: E402  (the one navigation every view renders from)
 
 
 def main():
@@ -78,7 +79,8 @@ def main():
     (out / "verses.json").write_text(dump(verses), encoding="utf-8")
     (out / "graph.json").write_text(dump(graph), encoding="utf-8")
     (out / "land.json").write_text(dump(land(Path(a.sources))), encoding="utf-8")
-    shutil.copyfile(ROOT / "build/drill.html", out / "index.html")
+    page = nav.inject((ROOT / "build/drill.html").read_text(encoding="utf-8"), "drill", core=a.db)
+    (out / "index.html").write_text(page, encoding="utf-8", newline="\n")
     placed = sum(1 for e in entities if e["k"] == "place" and "ll" in e)
     print(f"drill: {out / 'index.html'} ({len(verses)} verses, {len(entities)} entities, {placed} placed, "
           f"{len(route)} route stops)")

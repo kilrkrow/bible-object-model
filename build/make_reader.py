@@ -36,6 +36,8 @@ sys.path.insert(0, str(ROOT))
 from bibleobj import Bible  # noqa: E402
 from bibleobj.books import OSIS  # noqa: E402
 from bibleobj.graph import ref_order  # noqa: E402
+sys.path.insert(0, str(ROOT / "build"))
+import nav  # noqa: E402  (the one navigation every view renders from)
 
 CORE = ROOT / "dist/acts-core.sqlite"
 LIST_KINDS = ("person", "place")
@@ -287,8 +289,9 @@ def reader_data(db_path=CORE):
             "hash": b.info().get("content_sha256", "")}
 
 
-def render(data):
-    return PAGE.replace("/*DATA*/", json.dumps(data, ensure_ascii=False, sort_keys=True).replace("</", "<\\/"))
+def render(data, core=CORE):
+    page = PAGE.replace("/*DATA*/", json.dumps(data, ensure_ascii=False, sort_keys=True).replace("</", "<\\/"))
+    return nav.inject(page, "reader", style="rail", core=core)
 
 
 def main(out=ROOT / "dist/reader"):
@@ -316,7 +319,8 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 #rail .rb[aria-pressed=true],#rail .rb.here{background:var(--on);color:var(--accent)}
 #rail .rb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #rail .rb .c{position:absolute;right:-5px;top:-3px;font-size:10px;line-height:14px;padding:0 4px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums}
-#rail hr{width:26px;border:0;border-top:1px solid var(--line);margin:4px 0}#rail .grow{flex:1}
+/*NAV_CSS*/
+#rail span.rb{cursor:default}#rail hr{width:26px;border:0;border-top:1px solid var(--line);margin:4px 0}#rail .grow{flex:1}
 #panel{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 14px}
 main{overflow:auto;padding:16px 28px 28px}main>*{max-width:860px}
 h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 6px}
@@ -392,7 +396,7 @@ ul.tree .sp{color:var(--muted);font-size:13px}
 .hit-list .r{color:var(--muted);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
 .hit-list mark{background:var(--mark);color:inherit}
 footer{margin-top:24px}
-@media (max-width:800px){#app,#app.folded{grid-template-columns:1fr;height:auto}#rail{flex-direction:row;justify-content:center;border-right:0;border-bottom:1px solid var(--line);padding:6px;position:sticky;top:0;z-index:2}
+@media (max-width:800px){#app,#app.folded{grid-template-columns:1fr;height:auto}#rail{flex-direction:row;flex-wrap:wrap;justify-content:center;border-right:0;border-bottom:1px solid var(--line);padding:6px;position:sticky;top:0;z-index:2}
   #rail hr{width:0;height:24px;border-top:0;border-left:1px solid var(--line);margin:0 4px}#rail .grow{flex:0}
   #panel{border-right:0;border-bottom:1px solid var(--line);max-height:50vh}main{padding:14px}}
 </style></head><body>
@@ -408,8 +412,7 @@ footer{margin-top:24px}
   <button class="rb" data-t="god" aria-label="Names of God" title="Names of God"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor" stroke="none" font-family="Georgia,serif">יה</text></svg></button>
   <span class="grow"></span>
   <button class="rb" data-t="features" aria-label="Reader features" title="Reader features: switch things on and off while you read"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-  <a class="rb" href="../drill/index.html" aria-label="Acts, by place: the place drill" title="Acts, by place: drill into a place"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></a>
-  <a class="rb" href="../graph/index.html" aria-label="Relationship graph" title="Relationship graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.4l7.2 1.2M6.8 8.4l2.4 7.2M11.8 16.2l4.6-6"/></svg></a>
+  <!--NAV-->
   <button class="rb" id="fold" aria-label="Hide the list panel" title="Hide or show the list panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 10l-2 2 2 2"/></svg></button>
 </nav>
 <aside id="panel"></aside>
@@ -988,7 +991,8 @@ document.getElementById('main').addEventListener('change', ev => {
   render(); document.getElementById('main').appendChild(credit); document.getElementById('main').scrollTop = y;
 });
 applyFeatures(); render(); document.getElementById('main').appendChild(credit);
-</script></body></html>
+</script>
+<script>/*NAV_JS*/</script></body></html>
 """
 
 if __name__ == "__main__":
