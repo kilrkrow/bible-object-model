@@ -8,13 +8,14 @@ Scripture comes from TIPNR's full reference lists, so it covers the whole Bible,
 Images are not stored here: the page searches open collections live from the browser (Wikimedia Commons by each place's
 Wikidata ID; The Met, the Library of Congress and the David Rumsey Map Collection by its name and Wikidata label).
 """
-import argparse, json, re, shutil, sqlite3, sys
+import argparse, json, re, sqlite3, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "build"))
 from build import TIPNR_FILE  # noqa: E402
+import nav  # noqa: E402  (the one navigation every view renders from)
 
 # STEPBible's book abbreviations, in canonical order, beside the OSIS names our verses table uses
 STEP = ("Gen Exo Lev Num Deu Jos Jdg Rut 1Sa 2Sa 1Ki 2Ki 1Ch 2Ch Ezr Neh Est Job Psa Pro Ecc Sng Isa Jer Lam Ezk "
@@ -168,7 +169,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "land.json").write_text(json.dumps(land(src), separators=(",", ":")), encoding="utf-8")
-    shutil.copyfile(ROOT / "build/volume.html", out / "index.html")
+    page = nav.inject((ROOT / "build/volume.html").read_text(encoding="utf-8"), "volume", core=a.db)
+    (out / "index.html").write_text(page, encoding="utf-8", newline="\n")
     total = sum(len(p["verses"]) for p in places)
     note = f"; {sum(missing.values())} TIPNR refs not in the KJV verse list ({dict(missing)})" if missing else ""
     print(f"volume: {out / 'index.html'} ({len(places)} places, {total} place-verse links, {len(data['verses'])} verses{note})")

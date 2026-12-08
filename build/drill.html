@@ -24,8 +24,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);ou
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px;max-width:1400px;margin-inline:auto}
 h1{font:600 1.45rem/1.1 var(--f-ui);margin:0;letter-spacing:.01em;text-wrap:balance}
 header p{margin:0;color:var(--muted);max-width:70ch}
-header nav{margin-left:auto;font-size:.88rem;display:flex;gap:12px}
-header nav a{color:var(--accent)}
+/*NAV_CSS*/
+header nav{margin-left:auto}
 .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;max-width:1400px;margin-inline:auto;align-items:start}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .mapbox{position:sticky;top:max(12px,env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -105,7 +105,7 @@ header nav a{color:var(--accent)}
 <header>
   <h1>Acts, by place</h1>
   <p>Click a place on the map. Everything the graph knows about it opens on the right. Pick any name, Greek form, speaker or chapter to narrow the verses; each pick stacks on the last.</p>
-  <nav aria-label="Other views"><a href="../reader/index.html">Reader</a><a href="../graph/index.html">Graph</a><a href="../volume/index.html">Volume</a></nav>
+  <!--NAV-->
 </header>
 
 <div class="wrap">
@@ -351,4 +351,5 @@ Promise.all([fetch('verses.json').then(r => r.json()), fetch('graph.json').then(
 }).catch(err => { $('#head').innerHTML = `<p class="empty">The graph data didn’t load (${esc(err.message)}). Reload the page to try again.</p>`; });
 </script>
 
+<script>/*NAV_JS*/</script>
 </body></html>
