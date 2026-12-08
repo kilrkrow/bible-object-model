@@ -26,7 +26,7 @@ Routes live in the URL hash, so links survive a reload and work from disk:
 
 Data comes from the core file only (dist/acts-core.sqlite, CC BY 4.0). The share-alike Theographic layer is
 not opened. Acts and Ruth have full mention data so far; every other book says so instead of showing empty
-lists silently. The page links to the graph (../graph/index.html#node/<id>) and the graph links back.
+lists silently. The page links to the graph (../graph/index.html#node/<id>) and the graph links back; a place named in Acts also links to the place drill (../drill/index.html#<id>).
 """
 import json, pathlib, re, sys
 from collections import Counter, defaultdict
@@ -408,6 +408,7 @@ footer{margin-top:24px}
   <button class="rb" data-t="god" aria-label="Names of God" title="Names of God"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor" stroke="none" font-family="Georgia,serif">יה</text></svg></button>
   <span class="grow"></span>
   <button class="rb" data-t="features" aria-label="Reader features" title="Reader features: switch things on and off while you read"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <a class="rb" href="../drill/index.html" aria-label="Acts, by place: the place drill" title="Acts, by place: drill into a place"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></a>
   <a class="rb" href="../graph/index.html" aria-label="Relationship graph" title="Relationship graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.4l7.2 1.2M6.8 8.4l2.4 7.2M11.8 16.2l4.6-6"/></svg></a>
   <button class="rb" id="fold" aria-label="Hide the list panel" title="Hide or show the list panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 10l-2 2 2 2"/></svg></button>
 </nav>
@@ -747,6 +748,8 @@ function entityCard(id, ref) {
     return `named ${n} time${n === 1 ? '' : 's'} in ${esc(bookName[b])} (${v} verse${v === 1 ? '' : 's'})`; }).join('; ');
   const graph = E.graph ? `<a class="btn" href="../graph/index.html#node/${encodeURIComponent(id)}">Show in graph</a>`
                         : `<span class="small">Not in the graph yet: no relationships recorded.</span>`;
+  // a place named in Acts opens in the place drill too: the same data, narrowed by people, Greek forms and speakers
+  const drill = E.kind === 'place' && perBook.Acts ? `<a class="btn" href="../drill/index.html#${encodeURIComponent(id)}">Drill into Acts</a>` : '';
   const first = ap.length && !ref ? `<a class="btn" href="${verseLink(ap[0][0], id)}">First appearance: ${pretty(ap[0][0])} →</a>` : '';
   const rel = relRows(id, id);
   // the Greek name, as a subheading under the English one: each root links to its page
@@ -757,7 +760,7 @@ function entityCard(id, ref) {
     + (E.strong ? `<p class="small">TIPNR identifies this ${esc(E.kind)} by Strong's <b>${esc(E.strong)}</b>${E.tipnr ? ` (<code>${esc(E.tipnr)}</code>)` : ''}: its number for the name across the whole Bible.</p>` : '') : '';
   return `<div class="card"><div class="kind">${esc(E.kind)}</div><h3>${esc(E.label)}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${otherNames(id)}<p>${esc(E.brief)}</p>`
     + `<p class="small">${total ? counts[0].toUpperCase() + counts.slice(1) + '.' : 'Not named in any indexed book (it is a node of the relationship graph).'}</p>`
-    + `<div class="nav">${first}${graph}</div>`
+    + `<div class="nav">${first}${graph}${drill}</div>`
     + (ap.length ? verseList(id, ap, ref) : '')
     + rootsHtml
     + (rel ? `<h2 style="margin-top:22px">Relationships</h2>${rel}` : '<p class="small">No relationships recorded yet.</p>')
