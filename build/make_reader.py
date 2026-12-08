@@ -22,6 +22,7 @@ Routes live in the URL hash, so links survive a reload and work from disk:
     #root/G2384                     a Greek name root (Strong's number): the names it is the root of, every place
                                     it occurs in Acts and John, and how the KJV renders it
     #verse/Acts.3.13?s=G2384        a verse with the KJV words aligned to that root marked
+    #god/yhwh                       a name of God: what it means, how the KJV prints it, how often and where
 
 Data comes from the core file only (dist/acts-core.sqlite, CC BY 4.0). The share-alike Theographic layer is
 not opened. Acts and Ruth have full mention data so far; every other book says so instead of showing empty
@@ -113,25 +114,112 @@ def lens_data(q, readable):
             "lemma": lx["lemma"], "translit": lx["translit"], "gloss": (lx["gloss"] or "").strip(),
             "group": r["group"], "note": r["note"]}
     for lens in out.values():
-        want = sorted(lens["words"])
-        hits = q(f"""SELECT t.ref, g.idx, t.start, t."end" AS e, substr(g.strong, 1, 5) AS s, a.method, a.score
-                     FROM greek_words g JOIN alignments a ON a.ref = g.ref AND a.greek_idx = g.idx
-                     JOIN tokens t ON t.ref = a.ref AND t.idx = a.token_idx
-                     WHERE substr(g.strong, 1, 5) IN ({",".join("?" * len(want))})""", *want)
-        # One Greek word can be aligned to several KJV words. Keep the ones the gloss confirms when there are any,
-        # then drop those scoring under half the best: "kindness", not "little", in "no little kindness" (Acts
-        # 28:2); "loved", not "having", in "having loved" (John 13:1).
-        per_word = defaultdict(list)
-        for h in hits:
-            if h["ref"].split(".")[0] in readable:
-                per_word[(h["ref"], h["idx"])].append(h)
-        by_ref = defaultdict(list)
-        for (ref, _), hs in per_word.items():
-            hs = [h for h in hs if h["method"] == "model1+gloss"] or hs
-            best = max(h["score"] for h in hs)
-            by_ref[ref] += [[h["start"], h["e"], h["s"]] for h in hs if h["score"] >= best / 2]
+        by_ref = greek_hits(q, sorted(lens["words"]), readable)
         lens["hits"] = {r: sorted(v) for r, v in sorted(by_ref.items(), key=lambda kv: ref_order(kv[0]))}
     return dict(sorted(out.items()))
+
+
+def greek_hits(q, want, books):
+    """Where the Greek words `want` (Strong's numbers) fall in the KJV text of `books`. -> {ref: [[start, end, strong]]}.
+
+    One Greek word can be aligned to several KJV words. Keep the ones the gloss confirms when there are any, then
+    drop those scoring under half the best: "kindness", not "little", in "no little kindness" (Acts 28:2); "loved",
+    not "having", in "having loved" (John 13:1).
+    """
+    hits = q(f"""SELECT t.ref, g.idx, t.start, t."end" AS e, substr(g.strong, 1, 5) AS s, a.method, a.score
+                 FROM greek_words g JOIN alignments a ON a.ref = g.ref AND a.greek_idx = g.idx
+                 JOIN tokens t ON t.ref = a.ref AND t.idx = a.token_idx
+                 WHERE substr(g.strong, 1, 5) IN ({",".join("?" * len(want))})""", *want)
+    per_word = defaultdict(list)
+    for h in hits:
+        if h["ref"].split(".")[0] in books:
+            per_word[(h["ref"], h["idx"])].append(h)
+    by_ref = defaultdict(list)
+    for (ref, _), hs in per_word.items():
+        hs = [h for h in hs if h["method"] == "model1+gloss"] or hs
+        best = max(h["score"] for h in hs)
+        by_ref[ref] += [[h["start"], h["e"], h["s"]] for h in hs if h["score"] >= best / 2]
+    return by_ref
+
+
+# ---- the names of God: the catalogue (curation/divine_names.csv), and every place one stands in the KJV
+# the short label the lens writes after each word, by Strong's number or catalogue id
+GOD_SHORT = {"H3068": "YHWH", "H3050": "Yah", "H0430": "Elohim", "H0410": "El", "H0433": "Eloah", "H0136": "Adonai",
+             "H7706": "Shaddai", "H5945": "Elyon", "H5946": "Elyon", "H5943": "Illay", "H6635": "Tsebaoth",
+             "H0426": "Elah", "H0113": "Adon", "H4756": "Mare", "G2316": "Theos", "G2962": "Kyrios",
+             "G5310": "Hypsistos", "G3841": "Pantokrator", "yhwh": "YHWH", "yah": "Yah", "ehyeh": "Ehyeh",
+             "yhwh-tsebaoth": "YHWH Tsebaoth", "yhwh-tsidkenu": "YHWH Tsidkenu", "yhwh-jireh": "YHWH Yireh",
+             "yhwh-nissi": "YHWH Nissi", "yhwh-shalom": "YHWH Shalom", "el-elohe-israel": "El Elohe Yisrael",
+             "abba": "Abba", "eloi": "Eloi"}
+GOD_ALSO = {"H5946": "elyon"}  # the Aramaic form of a catalogued name
+GOD_GREEK = ("G2316", "G2962", "G5310", "G3841")  # theos, kyrios, hypsistos, pantokrator (Acts and John)
+GOD_SAMPLE = 60  # a name with this many verses or fewer ships them all; a bigger one ships its first in each book
+
+
+def god_data(q, text):
+    """The Names of God view: the catalogue, each name's occurrences across the whole Bible, and the lens's marks.
+
+    One occurrence is one word (or printed phrase) counted once, under the best evidence there is for it:
+    the Hebrew under the word where the Hebrew layer links it (machine-drafted, `hebrew_alignments`), else the
+    Greek (Acts and John, `alignments`; the KJV's capitalised God and Lord only), else how the printed KJV shows
+    it (`divine_name_mentions`: its capitals, transliterations and phrases). `text` is every KJV verse's text.
+    -> (data, occurrences), occurrences being {ref: [[start, end, key, basis]]} with basis h, g or k.
+    """
+    cat = q("SELECT id, name, original, language, strong, meaning, kjv_forms, tagged, note FROM divine_names")
+    by_strong = {r["strong"]: r["id"] for r in cat if r["strong"]}
+    by_strong.update(GOD_ALSO)
+    lexicon = {r["strong"]: r for r in q("SELECT strong, lemma, translit, gloss FROM lexicon")}
+    occ = defaultdict(list)
+    for r in q('SELECT ref, start, "end" AS e, name_strong AS s FROM hebrew_alignments'):
+        occ[r["ref"]].append([r["start"], r["e"], r["s"], "h"])
+    greek = greek_hits(q, list(GOD_GREEK), {"Acts", "John"})
+    for ref, hs in greek.items():
+        for s, e, st in hs:
+            if text[ref][s:s + 1].isupper():  # the KJV's own signal: God and Lord, not gods, lord or Sir
+                occ[ref].append([s, e, st, "g"])
+    # A printed name the word links cannot see (THE LORD OUR RIGHTEOUSNESS, Jehovah-jireh: the Hebrew layer links
+    # single names, not compounds) replaces the links inside it; any other printed name yields to them.
+    linked = {r["s"] for r in q("SELECT DISTINCT name_strong AS s FROM hebrew_alignments")} | set(GOD_GREEK)
+    compound = {c["id"] for c in cat if c["strong"] and c["strong"] not in linked}
+    for r in q("SELECT name_id, ref, pos, len FROM divine_name_mentions"):
+        a, b, here = r["pos"], r["pos"] + r["len"], occ[r["ref"]]
+        inside = [h for h in here if h[0] < b and a < h[1]]
+        if r["name_id"] in compound:
+            here[:] = [h for h in here if h not in inside] + [[a, b, r["name_id"], "k"]]
+        elif not inside:
+            here.append([a, b, r["name_id"], "k"])
+    occ = {ref: sorted(v) for ref, v in sorted(occ.items(), key=lambda kv: ref_order(kv[0])) if v}
+
+    ids = {c["id"] for c in cat}
+    name_of = lambda key: by_strong.get(key, key if key in ids else "")  # noqa: E731
+    per = defaultdict(list)  # catalogue id -> [(ref, start, end)]
+    for ref, hs in occ.items():
+        for s, e, key, _ in hs:
+            if name_of(key):
+                per[name_of(key)].append((ref, s, e))
+    names = []
+    for c in sorted(cat, key=lambda c: (-len(per[c["id"]]), c["id"])):
+        hs = per[c["id"]]
+        books = Counter(ref.split(".")[0] for ref, _, _ in hs)
+        refs = list(dict.fromkeys(ref for ref, _, _ in hs))
+        if len(refs) > GOD_SAMPLE:
+            first = {}
+            for ref in refs:
+                first.setdefault(ref.split(".")[0], ref)
+            refs = list(first.values())
+        names.append({"id": c["id"], "name": c["name"], "original": c["original"] or "", "language": c["language"] or "",
+                      "strong": c["strong"] or "", "meaning": c["meaning"] or "", "forms": c["kjv_forms"] or "",
+                      "note": c["note"] or "", "count": len(hs), "verses": len({ref for ref, _, _ in hs}),
+                      "books": [[b, books[b]] for b in sorted(books, key=OSIS.index)],
+                      "sample": [[ref, [[s, e] for r2, s, e in hs if r2 == ref]] for ref in refs]})
+    keys = sorted({key for hs in occ.values() for _, _, key, _ in hs})
+    words = {}
+    for k in keys:
+        lx, cid = lexicon.get(k), name_of(k)
+        words[k] = {"short": GOD_SHORT.get(k, lx["translit"] if lx else k), "id": cid,
+                    "original": lx["lemma"] if lx else next((c["original"] for c in cat if c["id"] == k), ""),
+                    "gloss": (lx["gloss"] or "").strip() if lx else next((c["meaning"] for c in cat if c["id"] == k), "")}
+    return {"names": names, "words": words}, occ
 
 
 def reader_data(db_path=CORE):
@@ -169,10 +257,15 @@ def reader_data(db_path=CORE):
     # Readable books: the indexed ones, and the books with the Greek layer (John), whose text a lens can mark.
     readable = set(indexed) | {r["b"] for r in q("SELECT DISTINCT substr(ref, 1, instr(ref, '.') - 1) AS b FROM greek_words")}
     # Verse text: every verse of a readable book, plus each verse a relationship rests on (some are in the letters).
+    # The Names of God view adds the verses its name pages show (every verse of a rare name, the first in each book
+    # of a common one).
     want = {e["ref"] for e in edges}
-    verses = {r["ref"]: r["text"] for r in q("SELECT ref, book, text FROM verses WHERE translation='KJV'")
-              if r["book"] in readable or r["ref"] in want}
+    every = q("SELECT ref, book, text FROM verses WHERE translation='KJV'")
+    god, god_occ = god_data(q, {r["ref"]: r["text"] for r in every})
+    want |= {ref for n in god["names"] for ref, _ in n["sample"]}
+    verses = {r["ref"]: r["text"] for r in every if r["book"] in readable or r["ref"] in want}
     verse_order = sorted(verses, key=ref_order)
+    god["hits"] = {ref: hs for ref, hs in god_occ.items() if ref in verses}
 
     size = {r["osis"]: (r["chapters"], r["verses"]) for r in q("SELECT osis, chapters, verses FROM books WHERE translation='KJV'")}
     books = [{"osis": o, "name": names[o], "indexed": o in book_lists, "readable": o in readable,
@@ -190,7 +283,7 @@ def reader_data(db_path=CORE):
         entities[i]["roots"] = rs
     return {"books": books, "lists": book_lists, "entities": entities, "mentions": dict(sorted(by_entity.items())),
             "verses": {r: verses[r] for r in verse_order}, "refs": verse_order, "edges": edges, "types": types,
-            "roots": roots["occurrences"], "lexicon": root_info, "lenses": lens_data(q, readable),
+            "roots": roots["occurrences"], "lexicon": root_info, "lenses": lens_data(q, readable), "god": god,
             "hash": b.info().get("content_sha256", "")}
 
 
@@ -211,8 +304,8 @@ PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bible book companion</title>
 <style>
-:root{--bg:#fbfaf7;--panel:#ffffff;--rail:#f2efe8;--ink:#1f2328;--muted:#5b6370;--line:#e4e1da;--accent:#7a4b18;--mark:#fde9b8;--focus:#c9e0f7;--link:#2f5f93;--on:#ead9c2}
-@media (prefers-color-scheme:dark){:root{--bg:#16181c;--panel:#1e2127;--rail:#1a1d22;--ink:#e8e6e1;--muted:#9aa1ad;--line:#333842;--accent:#e0a96d;--mark:#5a4718;--focus:#21456b;--link:#8fb8e6;--on:#3d3122}}
+:root{--god:#6a4c9c;--bg:#fbfaf7;--panel:#ffffff;--rail:#f2efe8;--ink:#1f2328;--muted:#5b6370;--line:#e4e1da;--accent:#7a4b18;--mark:#fde9b8;--focus:#c9e0f7;--link:#2f5f93;--on:#ead9c2}
+@media (prefers-color-scheme:dark){:root{--god:#b9a3e3;--bg:#16181c;--panel:#1e2127;--rail:#1a1d22;--ink:#e8e6e1;--muted:#9aa1ad;--line:#333842;--accent:#e0a96d;--mark:#5a4718;--focus:#21456b;--link:#8fb8e6;--on:#3d3122}}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 #app{display:grid;grid-template-columns:52px 290px minmax(0,1fr);height:100%}
@@ -266,6 +359,13 @@ body.lens-love .lw{border-bottom:2px solid var(--accent);padding-bottom:1px}
 body.lens-love .lw.g-philos{border-bottom-style:dashed;border-bottom-color:var(--link)}
 body.lens-love .lw .lt{display:inline;font:italic 600 11px system-ui,sans-serif;color:var(--accent);margin-left:2px;vertical-align:sub}
 body.lens-love .lw.g-philos .lt{color:var(--link)}
+.gn .gt{display:none}
+body.lens-god .gn{border-bottom:2px solid var(--god);padding-bottom:1px}
+body.lens-god .gn.b-k{border-bottom-style:dotted}
+body.lens-god .gn .gt{display:inline;font:italic 600 11px system-ui,sans-serif;color:var(--god);margin-left:2px;vertical-align:sub}
+.vt mark.rt{background:none;color:var(--god);font-weight:650;border-bottom:2px solid var(--god)}
+.heb{font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:1.1em}
+ul.names .og{color:var(--muted);margin-left:4px}
 .lensct{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 24px}
 ul.feats{list-style:none;margin:0;padding:0}ul.feats li{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line)}
 ul.feats li.soon{opacity:.75;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:8px}
@@ -305,6 +405,7 @@ footer{margin-top:24px}
   <button class="rb" data-t="place" aria-label="Places in this book" title="Places"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span class="c"></span></button>
   <button class="rb" data-t="other" aria-label="Groups, titles and others" title="Groups, titles and others"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M17 14.5c2.8 0 5 1.5 5 4.5"/></svg><span class="c"></span></button>
   <button class="rb" data-t="roots" aria-label="Greek name roots" title="Greek name roots"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="15" fill="currentColor" stroke="none" font-family="Georgia,serif">αβ</text></svg><span class="c"></span></button>
+  <button class="rb" data-t="god" aria-label="Names of God" title="Names of God"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor" stroke="none" font-family="Georgia,serif">יה</text></svg></button>
   <span class="grow"></span>
   <button class="rb" data-t="features" aria-label="Reader features" title="Reader features: switch things on and off while you read"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <a class="rb" href="../graph/index.html" aria-label="Relationship graph" title="Relationship graph"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.4l7.2 1.2M6.8 8.4l2.4 7.2M11.8 16.2l4.6-6"/></svg></a>
@@ -374,8 +475,9 @@ const FEATURES = [
   {id: 'verses', title: 'Verse numbers', on: true,
    note: 'Turn off to read a chapter as continuous text. Names still link; "Read in context" still finds the verse.',
    apply: on => document.body.classList.toggle('no-vnum', !on)},
-  {id: 'god-names', title: 'Names of God', soon: true,
-   note: 'Mark LORD, God, Almighty and the compound names with the Hebrew name behind each (YHWH, Elohim, Shaddai). Needs the Hebrew layer, not built yet.'},
+  {id: 'god-names', title: 'Names of God', on: false, god: true,
+   note: 'Mark LORD, God, Lord, Almighty, most High and the compound names, with the name behind each word: the Hebrew in Ruth (YHWH, Elohim, Shaddai), the Greek in Acts and John (Theos, Kyrios). A solid line is a link to the original word, machine-drafted; a dotted line is where only the printed KJV shows the name (its capitals: LORD in the Gospels and letters quoting the Old Testament, Abba, Eloi). Open the Names of God panel for every name.',
+   apply: on => document.body.classList.toggle('lens-god', on)},
   {id: 'love-words', title: 'Words for love', on: false, lens: 'love-words',
    note: 'Mark each English word that stands for a Greek love word, with the Greek word after it. Solid line: the agapē family (agapaō, agapē, agapētos). Dashed: the philos family (phileō, philos). Read John 21:15-17. New Testament only, where the Greek layer is built (John and Acts). The word-to-word links are machine-drafted; Claude checked a sample of 40 (39 right).',
    apply: on => document.body.classList.toggle('lens-love', on)},
@@ -383,7 +485,7 @@ const FEATURES = [
 let feats = {};
 
 try { const st = JSON.parse(localStorage.getItem('reader-ui') || '{}');
-  if (['search', 'person', 'place', 'other', 'roots', 'features'].includes(st.tab)) tab = st.tab; folded = !!st.folded;
+  if (['search', 'person', 'place', 'other', 'roots', 'features', 'god'].includes(st.tab)) tab = st.tab; folded = !!st.folded;
   if (['alpha', 'count', 'first'].includes(st.sortBy)) sortBy = st.sortBy;
   if (st.feats && typeof st.feats === 'object') feats = st.feats; } catch (err) {}
 const featOn = f => Object.hasOwn(feats, f.id) ? !!feats[f.id] : !!f.on;
@@ -427,6 +529,7 @@ function drawPanel() {
   if (tab === 'search') return drawSearch(el);
   if (tab === 'roots') return drawRoots(el);
   if (tab === 'features') return drawFeatures(el);
+  if (tab === 'god') return drawGod(el);
   const L = D.lists[book];
   if (!L) { el.innerHTML = `<h2>${KIND_TITLE[tab]}</h2><p class="note small">Names not yet indexed for ${esc(bookName[book])}. People and places with verse positions are complete for ${INDEXED.map(b => esc(bookName[b])).join(' and ')} so far.</p>`; return; }
   const xs = L[tab], first = Object.fromEntries(xs.map(([id]) => [id, firstRef(id)]));
@@ -454,11 +557,51 @@ function lensCounts(l) {
 function drawFeatures(el) {
   const item = f => f.soon
     ? `<li class="soon"><span><b>${esc(f.title)}</b><span class="small">Coming. ${esc(f.note)}</span></span></li>`
-    : `<li><label><input type="checkbox" data-f="${f.id}"${featOn(f) ? ' checked' : ''}><span><b>${esc(f.title)}</b><span class="small">${esc(f.note)}</span>${f.lens ? lensCounts(f.lens) : ''}</span></label></li>`;
+    : `<li><label><input type="checkbox" data-f="${f.id}"${featOn(f) ? ' checked' : ''}><span><b>${esc(f.title)}</b><span class="small">${esc(f.note)}</span>${f.lens ? lensCounts(f.lens) : f.god ? godCounts() : ''}</span></label></li>`;
+  const soon = FEATURES.filter(f => f.soon);
   el.innerHTML = `<h2>Reader features</h2><p class="small">Switch these on and off for whatever you are reading. Your choices are kept in this browser.</p>`
     + `<ul class="feats">${FEATURES.filter(f => !f.soon).map(item).join('')}</ul>`
-    + `<h2>Lenses to come</h2><ul class="feats">${FEATURES.filter(f => f.soon).map(item).join('')}</ul>`;
+    + (soon.length ? `<h2>Lenses to come</h2><ul class="feats">${soon.map(item).join('')}</ul>` : '');
   el.querySelectorAll('[data-f]').forEach(c => c.onchange = () => { feats[c.dataset.f] = c.checked; save(); applyFeatures(); });
+}
+// ---- the names of God: a panel listing them, a page for each, and a lens over the text
+const GOD = D.god || {names: [], words: {}, hits: {}};
+const godName = id => GOD.names.find(n => n.id === id) || null;
+const godHits = ref => Object.hasOwn(GOD.hits, ref) ? GOD.hits[ref] : [];
+const GOD_BASIS = {h: 'the Hebrew under this word (machine-drafted link)', g: 'the Greek under this word (machine-drafted link)', k: 'as the printed KJV shows it'};
+const orig = n => n.original ? `<span class="${n.language === 'Greek' ? 'gk' : 'heb'}"${n.language === 'Greek' ? '' : ' dir="rtl"'}>${esc(n.original)}</span>` : '';
+function godCounts() {
+  // how often each name stands in the current book's text, by the lens's labels
+  const n = {};
+  for (const [ref, hs] of Object.entries(GOD.hits)) if (bookOf(ref) === book) for (const h of hs) n[h[2]] = (n[h[2]] || 0) + 1;
+  const ws = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  return ws.length ? `<span class="lensct">${ws.map(([k, c]) => `<span class="chip" title="${esc(GOD.words[k].gloss)}">${esc(GOD.words[k].short)}<sup>×${c}</sup></span>`).join('')}</span>`
+    : `<span class="small">None in ${esc(bookName[book])}${isReadable(book) ? '' : ' (its text is not in the reader yet)'}.</span>`;
+}
+function drawGod(el) {
+  const f = FEATURES.find(x => x.id === 'god-names');
+  el.innerHTML = `<h2>Names of God (${GOD.names.length})</h2>`
+    + `<ul class="feats"><li><label><input type="checkbox" data-f="god-names"${featOn(f) ? ' checked' : ''}><span><b>Mark them in the text</b><span class="small">In ${esc(bookName[book])}:</span>${godCounts()}</span></label></li></ul>`
+    + `<p class="small">Each name, with how often it stands in the whole Bible.</p>`
+    + `<ul class="names">${GOD.names.map(n => `<li><a href="#god/${esc(n.id)}" title="${esc(n.meaning)}"${'god:' + n.id === active ? ' class="on"' : ''}>${esc(n.name)}<span class="og">${orig(n)}</span><span class="n">${n.count ? n.count.toLocaleString('en') : '–'}</span></a></li>`).join('')}</ul>`;
+  el.querySelector('[data-f]').onchange = ev => { feats['god-names'] = ev.target.checked; save(); applyFeatures(); };
+  const on = el.querySelector('a.on'); if (on) on.scrollIntoView({block: 'nearest'});
+}
+function godCard(id) {
+  const n = godName(id);
+  if (!n) return `<div class="card"><h3>Not found</h3><p class="small">No name of God with id “${esc(id)}” is in this reader.</p></div>`;
+  const few = n.sample.length === n.verses;
+  const empty = n.language === 'Greek' ? 'None found yet: the Greek word layer covers Acts and John so far.' : 'None found yet.';
+  return `<div class="card"><div class="kind">Name of God · ${esc(n.language)}${n.strong ? ` · Strong's ${esc(n.strong)}` : ''}</div>`
+    + `<h3>${esc(n.name)} <span class="sub">${orig(n)}</span></h3><p>${esc(n.meaning)}</p>`
+    + (n.forms ? `<p class="small">The KJV prints it: ${n.forms.split(' | ').map(x => `<b>${esc(x)}</b>`).join(', ')}.</p>` : '')
+    + (n.note ? `<p class="small">${esc(n.note)}</p>` : '')
+    + `<p>${n.count ? `${n.count.toLocaleString('en')} time${n.count === 1 ? '' : 's'} in ${n.verses.toLocaleString('en')} verse${n.verses === 1 ? '' : 's'}.` : empty}</p>`
+    + (n.books.length > 1 ? `<h2>By book</h2><div class="chips">${n.books.map(([b, c]) => { const r = n.sample.find(s => bookOf(s[0]) === b);
+        return r ? `<a class="chip" href="${verseLink(r[0])}">${esc(bookName[b] || b)}<sup>×${c}</sup></a>` : `<span class="chip">${esc(bookName[b] || b)}<sup>×${c}</sup></span>`; }).join('')}</div>` : '')
+    + (n.sample.length ? `<h2>${few ? `Verses (${n.verses})` : `First in each book (${n.sample.length} of ${n.verses.toLocaleString('en')} verses)`}</h2>`
+      + `<ol class="vlist">${n.sample.map(([r, sp]) => `<li><a class="vr" href="${verseLink(r)}">${pretty(r)}</a><span class="vt">${verseHtml(r, null, null, sp)}</span></li>`).join('')}</ol>` : '')
+    + `<p class="small">How these are counted: each word once, by the best evidence for it. Where the Hebrew layer links the word to the Hebrew under it (the whole Old Testament), that Hebrew decides, so a capital LORD over Adonai counts as Adonai. In Acts and John the Greek decides, for the KJV's capitalised God and Lord. Elsewhere the printed KJV decides: its capitals (LORD and GOD for YHWH), its transliterations and a few phrases. The links to the Hebrew and Greek are machine-drafted; Claude checked samples, not every link.</p></div>`;
 }
 function drawRoots(el) {
   const rs = bookRoots();
@@ -529,6 +672,8 @@ function verseHtml(ref, focus, hl, rs) {
   for (const [a, b] of rs) { cuts.add(a); cuts.add(b); }
   const lw = lensHits('love-words', ref);
   for (const [a, b] of lw) { cuts.add(a); cuts.add(b); }
+  const gh = godHits(ref);
+  for (const [a, b] of gh) { cuts.add(a); cuts.add(b); }
   if (hl) { cuts.add(Math.max(0, hl[0])); cuts.add(Math.min(text.length, hl[1])); }
   const cs = [...cuts].sort((a, b) => a - b); let out = '';
   const hlq = hl ? hl.join('-') : null;
@@ -540,6 +685,9 @@ function verseHtml(ref, focus, hl, rs) {
     const w = lw.find(([x, y]) => x <= a && a < y);
     if (w) { const g = LENS['love-words'].words[w[2]];
       s = `<span class="lw g-${esc(g.group)}" title="${esc(g.lemma)} ${esc(g.translit)} (${w[2]}): ${esc(g.gloss)}">${s}${b === w[1] ? `<span class="lt">${esc(g.translit)}</span>` : ''}</span>`; }
+    const g = gh.find(([x, y]) => x <= a && a < y);
+    if (g) { const W = GOD.words[g[2]] || {short: g[2], original: '', gloss: ''};
+      s = `<span class="gn b-${g[3]}" title="${esc(W.short)} ${esc(W.original)}${W.gloss ? ': ' + esc(W.gloss) : ''}. By ${GOD_BASIS[g[3]]}.">${s}${b === g[1] ? `<span class="gt">${esc(W.short)}</span>` : ''}</span>`; }
     if (hl && a >= hl[0] && a < hl[1]) s = `<mark class="hl">${s}</mark>`;
     out += s;
   }
@@ -804,6 +952,9 @@ function render() {
   } else if (r.kind === 'root') {
     active = 'root:' + r.arg; const L = lex(r.arg);
     html = crumb([bookCrumb(book), ['Greek name roots', ''], [L ? `<span class="gk">${esc(L.lemma)}</span>` : esc(r.arg), '']]) + rootCard(r.arg);
+  } else if (r.kind === 'god') {
+    active = 'god:' + r.arg; const n = godName(r.arg);
+    html = crumb([bookCrumb(book), ['Names of God', ''], [n ? esc(n.name) : esc(r.arg), '']]) + godCard(r.arg);
   } else if (r.kind === 'read') {
     const b = bookOf(r.arg); if (bookName[b]) book = b;
     html = readView(r.arg); const v = r.arg.split('.')[2]; scrollTo = v ? 'v' + (+v) : null;
@@ -820,12 +971,13 @@ function render() {
   const rc = document.getElementById('rchap'); if (rc) rc.onchange = () => { location.hash = readLink(book + '.' + rc.value); };
   drawRail(); drawPanel();
   const t = r.kind === 'entity' ? label(r.arg) : r.kind === 'verse' ? pretty(r.arg) : r.kind === 'root' ? (lex(r.arg) ? lex(r.arg).translit + ' ' + r.arg : r.arg)
+    : r.kind === 'god' ? (godName(r.arg) ? godName(r.arg).name : r.arg)
     : r.kind === 'read' ? `${bookName[book]} ${(main.querySelector('#rchap') || {}).value || ''}`.trim() : bookName[book];
   document.title = t + ' · Bible book companion';
 }
 const credit = document.createElement('footer');
 credit.className = 'small';
-credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
+credit.innerHTML = 'KJV text: public domain. Proper-name data from STEPBible.org, Tyndale House, Cambridge (TIPNR), CC BY 4.0. Changed: see the corrections table. Greek text and lexicon from STEPBible.org, Tyndale House, Cambridge (TAGNT, TBESG), CC BY 4.0; the English-to-Greek word links are machine-drafted. Hebrew text and lexicon from STEPBible.org (TAHOT, TBESH), CC BY 4.0; the links from the KJV words for God to the Hebrew are machine-drafted. Curated relationships for this project, CC BY 4.0. Core data file only (CC BY 4.0). Data ' + esc(D.hash.slice(0, 12));
 addEventListener('hashchange', () => { render(); document.getElementById('main').appendChild(credit); });
 document.getElementById('main').addEventListener('change', ev => {
   if (!ev.target.classList.contains('show-drafted')) return;
