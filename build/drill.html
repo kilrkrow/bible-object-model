@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acts, by place</title>
+<style>
+body{margin:0}
+/* Layout: a map you click on the left, a drill workspace on the right (trail, chapter strip, facets, verses); stacks on phones. */
+:root{
+  --bg:#EEF1F2; --panel:#FFFFFF; --ink:#172026; --muted:#5B6770; --line:#D5DCE0; --sea:#E1E9EE;
+  --accent:#1F5FA8; --accent-soft:#D6E3F3; --stated:#A35F14; --stated-soft:#F3E4D0; --words:#7A3E8E; --words-soft:#EEDFF2; --warn:#B3261E;
+  --f-ui:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-text:Spectral,Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1418; --panel:#161D22; --ink:#E3E9EC; --muted:#93A1AA; --line:#28333B; --sea:#132029;
+  --accent:#78AAE8; --accent-soft:#1D3450; --stated:#DDA25A; --stated-soft:#3A2A16; --words:#C495DA; --words-soft:#33223B; --warn:#F28B82; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1418; --panel:#161D22; --ink:#E3E9EC; --muted:#93A1AA; --line:#28333B; --sea:#132029;
+  --accent:#78AAE8; --accent-soft:#1D3450; --stated:#DDA25A; --stated-soft:#3A2A16; --words:#C495DA; --words-soft:#33223B; --warn:#F28B82; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-ui);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px;max-width:1400px;margin-inline:auto}
+h1{font:600 1.45rem/1.1 var(--f-ui);margin:0;letter-spacing:.01em;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+header nav{margin-left:auto;font-size:.88rem;display:flex;gap:12px}
+header nav a{color:var(--accent)}
+.wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;max-width:1400px;margin-inline:auto;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:sticky;top:max(12px,env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+@media (max-width:900px){.mapbox{position:static}}
+#map{display:block;width:100%;height:auto;background:var(--sea);touch-action:manipulation}
+#map .land{fill:var(--panel);stroke:var(--line);stroke-width:.8}
+#map .grat{stroke:var(--line);stroke-width:.6;fill:none}
+#map .route{stroke:var(--muted);stroke-width:1;fill:none;opacity:.35;stroke-dasharray:3 3}
+#map .dot{fill:var(--muted);opacity:.45;cursor:pointer}
+#map .dot.lit{fill:var(--accent);opacity:.9}
+#map .dot.root{fill:var(--panel);stroke:var(--accent);stroke-width:3;opacity:1}
+#map .thread{stroke:var(--accent);fill:none;opacity:.35;stroke-linecap:round}
+#map .lbl{font:500 11px var(--f-ui);fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:3px;pointer-events:none}
+#map .lbl.root{font-weight:600;font-size:13px}
+#map .ax{font:10px var(--f-mono);fill:var(--muted)}
+.mapfoot{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:3px;border-radius:2px;display:inline-block}
+.drill{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.eyebrow{font:600 .72rem var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.rootline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rootname{font:600 1.6rem/1.1 var(--f-ui)}
+.rootbrief{color:var(--muted)}
+.trail{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 6px 3px 10px;font-size:.88rem;background:var(--accent-soft);color:var(--ink);border:1px solid transparent}
+.chip.neg{background:transparent;border-color:var(--line);text-decoration:line-through;text-decoration-color:var(--muted)}
+.chip.root{background:var(--accent);color:var(--panel);padding-right:10px}
+.chip .x{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:.8rem;color:var(--muted)}
+.chip .x:hover{background:var(--line)}
+.count{margin-top:10px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.count b{color:var(--ink);font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:2px;align-items:end;height:64px;margin-top:10px}
+.strip button{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;border-radius:2px}
+.strip button:hover{background:var(--sea)}
+.strip .b{width:100%;background:var(--line);border-radius:2px 2px 0 0;position:relative;min-height:0}
+.strip .s{position:absolute;bottom:0;left:0;right:0;background:var(--accent);border-radius:2px 2px 0 0}
+.strip button.on .b{outline:2px solid var(--ink);outline-offset:1px}
+.stripnums{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:2px;font:10px var(--f-mono);color:var(--muted);text-align:center;margin-top:3px}
+.stripnums span:nth-child(even){visibility:hidden}
+.facets{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.facet h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font:600 .95rem var(--f-ui)}
+.basis{font:500 .68rem var(--f-ui);letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.basis.same{background:var(--accent-soft);color:var(--accent)}
+.basis.stated{background:var(--stated-soft);color:var(--stated)}
+.basis.words{background:var(--words-soft);color:var(--words)}
+.facet ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px}
+.row .add{display:grid;grid-template-columns:minmax(0,1fr) 2.2em;align-items:center;gap:8px;text-align:left;padding:3px 4px;border-radius:4px;min-width:0}
+.row .add:hover{background:var(--sea)}
+.row .nm{position:relative;overflow-wrap:anywhere;padding:1px 4px;z-index:0}
+.row .bar{position:absolute;inset:0 auto 0 0;background:var(--accent-soft);z-index:-1;border-radius:2px}
+.facet.stated .row .bar{background:var(--stated-soft)}
+.facet.words .row .bar{background:var(--words-soft)}
+.row .n{font:500 .85rem var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.row .tool{font-size:.75rem;color:var(--muted);padding:2px 6px;border-radius:4px;border:1px solid transparent}
+.row .tool:hover{border-color:var(--line);color:var(--ink)}
+.row .sub{display:block;font-size:.78rem;color:var(--muted);white-space:normal}
+.doubt{color:var(--warn);font-size:.78rem}
+.more{margin-top:6px;font-size:.82rem;color:var(--accent)}
+.empty{color:var(--muted);font-size:.88rem;margin:0}
+.verses{display:flex;flex-direction:column;gap:10px}
+.verse{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;font:1.02rem/1.55 var(--f-text)}
+.verse .ref{font:500 .78rem/1.9 var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.verse mark{background:none;color:inherit;border-bottom:1.5px solid var(--line);cursor:pointer}
+.verse mark:hover{border-bottom-color:var(--accent)}
+.verse mark.r{font-weight:500;border-bottom:2px solid var(--accent)}
+.verse mark.f{background:var(--accent-soft);border-bottom-color:var(--accent)}
+.verse .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.verse .tags span{font:500 .7rem var(--f-ui);padding:0 6px;border-radius:999px}
+.note{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.8rem;padding:3px 8px;border-radius:4px;opacity:0;transition:opacity .1s;z-index:5}
+@media (prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head><body>
+
+<header>
+  <h1>Acts, by place</h1>
+  <p>Click a place on the map. Everything the graph knows about it opens on the right. Pick any name, Greek form, speaker or chapter to narrow the verses; each pick stacks on the last.</p>
+  <nav aria-label="Other views"><a href="../reader/index.html">Reader</a><a href="../graph/index.html">Graph</a><a href="../volume/index.html">Volume</a></nav>
+</header>
+
+<div class="wrap">
+  <section class="mapbox" aria-label="Map">
+    <svg id="map" viewBox="0 0 720 420" role="img" aria-label="Places named in Acts"></svg>
+    <div class="mapfoot">
+      <span class="key"><span class="sw" style="background:var(--accent)"></span>named in the same verses (thicker = more)</span>
+      <span class="key"><span class="sw" style="background:var(--muted);opacity:.5"></span>Paul's route</span>
+      <span class="key">Coastlines: Natural Earth</span>
+      <span id="offmap"></span>
+    </div>
+  </section>
+
+  <section class="drill" aria-live="polite">
+    <div class="card" id="head"></div>
+    <div class="facets" id="facets"></div>
+    <div class="card"><div class="eyebrow" id="vhead">Verses</div><div class="verses" id="verses" style="margin-top:10px"></div></div>
+  </section>
+</div>
+<p class="note" id="credit" style="max-width:1400px;margin:16px auto 0"></p>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIND = {person:'People', deity:'People', title:'People', group:'Groups', place:'Places', festival:'Feasts and other', other:'Feasts and other', work:'Feasts and other', speech:'Feasts and other'};
+const VERB = {visited:'came to', preached:'preached', spoke:'spoke', taught:'taught', healed:'healed', baptized:'baptized', chose:'chose', imprisoned:'imprisoned', killed:'had killed', appealed_to:'appealed to', heard_by:'was heard by', defended:'defended', raised:'raised', replaced:'replaced', wrote_to:'wrote to', prayed:'prayed', parent_of:'parent of', sibling_of:'sibling of', spouse_of:'spouse of', kin_of:'kin of', descendant_of:'descendant of'};
+let V = [], E = {}, LEX = {}, ROUTE = [], LANDR = null;
+let root = 'jerusalem', filters = [], open = new Set(), showAll = false;
+
+const ek = e => e.join('|');
+const pv = r => { const [, c, v] = r.split('.'); return c + ':' + v; };
+const name = id => (E[id] && E[id].n) || id;
+
+function baseSet(){
+  return V.filter(v => v.m.some(m => m[0] === root) || v.ed.some(e => e[0] === root || e[2] === root));
+}
+function test(f, v){
+  let hit;
+  if (f.t === 'ent') hit = v.m.some(m => m[0] === f.k);
+  else if (f.t === 'greek') hit = v.m.some(m => m[0] === root && m[3] === f.k);
+  else if (f.t === 'speaker') hit = v.sp.includes(f.k);
+  else if (f.t === 'edge') hit = v.ed.some(e => ek(e) === f.k);
+  else if (f.t === 'ch') hit = v.ch === f.k;
+  return f.neg ? !hit : hit;
+}
+const current = () => baseSet().filter(v => filters.every(f => test(f, v)));
+
+function addFilter(t, k, label, neg=false){
+  filters = filters.filter(f => !(f.t === t && f.k === k));
+  if (t === 'ch') filters = filters.filter(f => f.t !== 'ch');
+  filters.push({t, k, label, neg});
+  showAll = false; render();
+}
+function setRoot(id){
+  root = id; filters = []; open.clear(); showAll = false;
+  try { history.replaceState(null, '', '#' + id); } catch(e) {}
+  render();
+}
+
+/* ---------- facets ---------- */
+function tally(S){
+  const ents = {}, greek = {}, spk = {}, edges = {};
+  const inc = (o, k, ref, extra) => { (o[k] ||= {k, refs:new Set(), ...extra}).refs.add(ref); };
+  for (const v of S){
+    for (const m of v.m){
+      if (m[0] !== root) inc(ents, m[0], v.ref);
+      else if (m[3]) inc(greek, m[3], v.ref, {forms:new Set(), ok:true}), greek[m[3]].forms.add(m[4]), greek[m[3]].ok &&= !!m[5];
+    }
+    for (const s of v.sp) inc(spk, s, v.ref);
+    for (const e of v.ed) if (e[0] === root || e[2] === root) inc(edges, ek(e), v.ref, {e});
+  }
+  return {ents, greek, spk, edges};
+}
+const used = (t, k) => filters.some(f => f.t === t && f.k === k);
+
+function facetHtml(id, title, basis, basisLabel, items, total, note){
+  if (!items.length) return '';
+  items.sort((a, b) => b.refs.size - a.refs.size || a.label.localeCompare(b.label));
+  const shown = open.has(id) ? items : items.slice(0, 7);
+  const rows = shown.map(it => `<li class="row">
+      <button class="add" data-add="${esc(it.t)}" data-k="${esc(it.k)}" data-label="${esc(it.label)}" title="Keep only verses with ${esc(it.label)}">
+        <span class="nm"><span class="bar" style="width:${(100 * it.refs.size / total).toFixed(1)}%"></span>${esc(it.label)}${it.sub ? `<span class="sub">${it.sub}</span>` : ''}</span>
+        <span class="n">${it.refs.size}</span></button>
+      <button class="tool" data-neg="${esc(it.t)}" data-k="${esc(it.k)}" data-label="${esc(it.label)}" title="Leave out verses with ${esc(it.label)}">except</button>
+      ${it.pivot ? `<button class="tool" data-root="${esc(it.k)}" title="Start again from ${esc(it.label)}">start here</button>` : '<span></span>'}
+    </li>`).join('');
+  const more = items.length > 7 ? `<button class="more" data-open="${id}">${open.has(id) ? 'Show fewer' : `Show all ${items.length}`}</button>` : '';
+  return `<div class="card facet ${basis}"><h3>${title}<span class="basis ${basis}">${basisLabel}</span></h3>
+    <ul>${rows}</ul>${more}${note ? `<p class="note">${note}</p>` : ''}</div>`;
+}
+
+function renderFacets(S){
+  const T = tally(S), n = S.length || 1, out = [];
+  const groups = {};
+  for (const it of Object.values(T.ents)){
+    if (used('ent', it.k)) continue;
+    const e = E[it.k]; if (!e) continue;
+    (groups[KIND[e.k] || 'Feasts and other'] ||= []).push({...it, t:'ent', label:e.n, pivot:true});
+  }
+  const edges = Object.values(T.edges).filter(it => !used('edge', it.k)).map(it => {
+    const [s, t, o, q, leg] = it.e;
+    const other = s === root ? o : s, dir = s === root ? `${name(root)} ${VERB[t] || t} ${name(o)}` : `${name(s)} ${VERB[t] || t} ${name(root)}`;
+    return {...it, t:'edge', label: leg ? `${dir} · ${leg}` : dir, sub: `${pv([...it.refs][0])} “${esc(q)}”`};
+  });
+  out.push(facetHtml('edges', 'What the graph states', 'stated', 'stated', edges, n,
+    edges.length ? '' : null));
+  const greek = Object.values(T.greek).filter(it => !used('greek', it.k)).map(it => ({...it, t:'greek',
+    label: [...it.forms].join(', '),
+    sub: `${it.k}${LEX[it.k] ? ' · ' + esc(LEX[it.k]) : ''}${it.ok ? '' : ' <span class="doubt">· likely a bad alignment</span>'}`}));
+  if (greek.length > 1 || (greek.length === 1 && filters.length === 0))
+    out.push(facetHtml('greek', `${esc(name(root))} in the Greek`, 'same', 'the word itself', greek, n));
+  for (const g of ['People', 'Places', 'Groups', 'Feasts and other'])
+    if (groups[g]) out.push(facetHtml('k-' + g, g, 'same', 'same verse', groups[g], n));
+  const spk = Object.values(T.spk).filter(it => !used('speaker', it.k) && E[it.k]).map(it => ({...it, t:'speaker', label:name(it.k), pivot:true}));
+  out.push(facetHtml('spk', 'In whose words', 'words', 'spoken by', spk, n,
+    'Verses that sit inside someone’s speech or reply.'));
+  $('#facets').innerHTML = out.join('') || '<div class="card"><p class="empty">Nothing else is named in these verses.</p></div>';
+}
+
+/* ---------- header, chapter strip ---------- */
+function renderHead(B, S){
+  const e = E[root] || {n:root, b:''};
+  const chips = filters.map((f, i) => `<span class="chip ${f.neg ? 'neg' : ''}">${f.neg ? 'not ' : ''}${esc(f.label)}<button class="x" data-drop="${i}" aria-label="Remove ${esc(f.label)}">✕</button></span>`).join('');
+  const perB = Array(29).fill(0), perS = Array(29).fill(0);
+  B.forEach(v => perB[v.ch]++); S.forEach(v => perS[v.ch]++);
+  const max = Math.max(1, ...perB), chOn = (filters.find(f => f.t === 'ch') || {}).k;
+  let bars = '', nums = '';
+  for (let c = 1; c <= 28; c++){
+    bars += `<button data-ch="${c}" class="${chOn === c ? 'on' : ''}" title="Acts ${c}: ${perS[c]} of ${perB[c]} verses" aria-label="Acts chapter ${c}, ${perS[c]} verses">
+      <span class="b" style="height:${(100 * perB[c] / max).toFixed(0)}%">${perS[c] ? `<span class="s" style="height:${(100 * perS[c] / Math.max(1, perB[c])).toFixed(0)}%"></span>` : ''}</span></button>`;
+    nums += `<span>${c}</span>`;
+  }
+  const chs = new Set(S.map(v => v.ch)).size;
+  $('#head').innerHTML = `
+    <div class="eyebrow">${esc(e.k || '')}</div>
+    <div class="rootline"><span class="rootname">${esc(e.n)}</span><span class="rootbrief">${esc(e.b)}</span></div>
+    <div class="trail"><span class="chip root">${esc(e.n)}</span>${chips}
+      ${filters.length ? '<button class="more" data-clear="1">Clear picks</button>' : ''}</div>
+    <div class="count"><b>${S.length}</b> of ${B.length} verses${filters.length ? ' match everything in the trail' : ` name ${esc(e.n)}`}, across <b>${chs}</b> chapter${chs === 1 ? '' : 's'} of Acts</div>
+    <div class="strip" aria-label="Verses by chapter">${bars}</div><div class="stripnums" aria-hidden="true">${nums}</div>`;
+}
+
+/* ---------- verses ---------- */
+function verseHtml(v){
+  const fk = new Set(filters.filter(f => f.t === 'ent' && !f.neg).map(f => f.k));
+  let html = '', at = 0;
+  for (const m of [...v.m].sort((a, b) => a[1] - b[1])){
+    if (m[1] < at) continue;
+    const cls = m[0] === root ? 'r' : fk.has(m[0]) ? 'f' : '';
+    html += esc(v.t.slice(at, m[1])) + `<mark class="${cls}" data-add="ent" data-k="${esc(m[0])}" data-label="${esc(name(m[0]))}" title="${esc(name(m[0]))}${m[0] === root ? '' : ': click to narrow'}">${esc(v.t.slice(m[1], m[2]))}</mark>`;
+    at = m[2];
+  }
+  html += esc(v.t.slice(at));
+  const tags = [...v.sp.map(s => `<span class="basis words">${esc(name(s))} speaking</span>`),
+                ...v.ed.filter(e => e[0] === root || e[2] === root).map(e => `<span class="basis stated">${esc(name(e[0]))} ${VERB[e[1]] || e[1]} ${esc(name(e[2]))}</span>`)].join('');
+  return `<div class="verse"><span class="ref">${pv(v.ref)}</span><div>${html}${tags ? `<div class="tags">${tags}</div>` : ''}</div></div>`;
+}
+function renderVerses(S){
+  const list = showAll ? S : S.slice(0, 25);
+  $('#vhead').textContent = `Verses · ${S.length}`;
+  $('#verses').innerHTML = list.map(verseHtml).join('') +
+    (S.length > list.length ? `<button class="more" data-allv="1">Show all ${S.length} verses</button>` : '') +
+    (S.length ? '' : '<p class="empty">No verse matches every pick. Remove one from the trail.</p>');
+}
+
+/* ---------- map ---------- */
+const W = 720, H = 420, LON0 = 11, LON1 = 45, LAT0 = 43.5, LAT1 = 27.5;
+const px = lon => (lon - LON0) / (LON1 - LON0) * W;
+const py = lat => (LAT0 - lat) / (LAT0 - LAT1) * H;
+const onMap = e => e.ll && e.ll[1] >= LON0 && e.ll[1] <= LON1 && e.ll[0] <= LAT0 && e.ll[0] >= LAT1;
+function renderMap(S){
+  const cnt = {};
+  for (const v of S) for (const m of v.m) if (E[m[0]] && E[m[0]].k === 'place') (cnt[m[0]] ||= new Set()).add(v.ref);
+  const places = Object.values(E).filter(e => e.k === 'place' && e.ll);
+  let g = LANDR ? `<path class="land" d="${LANDR.rings.map(r => 'M' + r.map(([lo, la]) => px(lo).toFixed(1) + ',' + py(la).toFixed(1)).join('L') + 'Z').join('')}"/>` : '';
+  for (let lo = 15; lo < LON1; lo += 5) g += `<line class="grat" x1="${px(lo)}" y1="0" x2="${px(lo)}" y2="${H}"/><text class="ax" x="${px(lo) + 3}" y="${H - 5}">${lo}°E</text>`;
+  for (let la = 30; la < LAT0; la += 5) g += `<line class="grat" x1="0" y1="${py(la)}" x2="${W}" y2="${py(la)}"/><text class="ax" x="4" y="${py(la) - 3}">${la}°N</text>`;
+  const pts = ROUTE.map(r => E[r[0]]).filter(e => e && onMap(e)).map(e => `${px(e.ll[1]).toFixed(1)},${py(e.ll[0]).toFixed(1)}`);
+  g += `<polyline class="route" points="${pts.join(' ')}"/>`;
+  const R = E[root], rootOn = R && R.k === 'place' && onMap(R);
+  const lit = Object.entries(cnt).filter(([id]) => id !== root && onMap(E[id])).sort((a, b) => b[1].size - a[1].size);
+  if (rootOn) for (const [id, refs] of lit){
+    const e = E[id];
+    g += `<line class="thread" x1="${px(R.ll[1])}" y1="${py(R.ll[0])}" x2="${px(e.ll[1])}" y2="${py(e.ll[0])}" stroke-width="${Math.min(9, 1.2 + refs.size * 1.6)}"/>`;
+  }
+  for (const e of places.filter(onMap)){
+    const c = cnt[e.id] ? cnt[e.id].size : 0, isR = e.id === root;
+    const r = isR ? 8 : c ? 3.5 + Math.sqrt(c) * 2 : 2.6;
+    g += `<circle class="dot ${isR ? 'root' : c ? 'lit' : ''}" cx="${px(e.ll[1]).toFixed(1)}" cy="${py(e.ll[0]).toFixed(1)}" r="${r.toFixed(1)}" data-root="${esc(e.id)}" data-tip="${esc(e.n)}${c && !isR ? ` · ${c} shared verse${c > 1 ? 's' : ''}` : ''}" tabindex="0" role="button" aria-label="${esc(e.n)}"/>`;
+  }
+  const labels = (rootOn ? [[root]] : []).concat(lit.slice(0, 9));
+  const placed = [];
+  for (const [id] of labels){
+    const e = E[id], x = px(e.ll[1]), y = py(e.ll[0]);
+    if (placed.some(([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - y) < 18)) continue;
+    placed.push([x, y]);
+    g +=`<text class="lbl ${id === root ? 'root' : ''}" x="${px(e.ll[1]) + 9}" y="${py(e.ll[0]) + 4}">${esc(e.n)}</text>`;
+  }
+  $('#map').innerHTML = g;
+  const off = Object.keys(cnt).filter(id => E[id] && !onMap(E[id])).map(name);
+  $('#offmap').textContent = off.length ? 'Off this map: ' + off.join(', ') : '';
+}
+
+function render(){
+  const B = baseSet(), S = current();
+  renderHead(B, S); renderFacets(S); renderVerses(S); renderMap(S);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-add],[data-neg],[data-root],[data-drop],[data-open],[data-ch],[data-clear],[data-allv]');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.root !== undefined) return setRoot(d.root);
+  if (d.add){ if (d.add === 'ent' && d.k === root) return; const k = d.add === 'ch' ? +d.k : d.k; return addFilter(d.add, k, d.label); }
+  if (d.neg) return addFilter(d.neg, d.k, d.label, true);
+  if (d.drop !== undefined){ filters.splice(+d.drop, 1); return render(); }
+  if (d.open){ open.has(d.open) ? open.delete(d.open) : open.add(d.open); return render(); }
+  if (d.ch){ const c = +d.ch; if (filters.some(f => f.t === 'ch' && f.k === c)) { filters = filters.filter(f => f.t !== 'ch'); return render(); } return addFilter('ch', c, `Acts ${c}`); }
+  if (d.clear){ filters = []; return render(); }
+  if (d.allv){ showAll = true; return renderVerses(current()); }
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('circle[data-root]')){ ev.preventDefault(); setRoot(ev.target.dataset.root); }
+});
+const tip = $('#tip');
+$('#map').addEventListener('pointermove', ev => {
+  const t = ev.target.closest('[data-tip]');
+  if (!t){ tip.style.opacity = 0; return; }
+  tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+  tip.style.left = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (ev.clientY + 14) + 'px';
+});
+$('#map').addEventListener('pointerleave', () => tip.style.opacity = 0);
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (E[h] && h !== root) setRoot(h); });
+
+Promise.all([fetch('verses.json').then(r => r.json()), fetch('graph.json').then(r => r.json()),
+             fetch('land.json').then(r => r.json()).catch(() => null)]).then(([v, g, land]) => {
+  LANDR = land; V = v; LEX = g.lexicon; ROUTE = g.route; $('#credit').textContent = g.sources || '';
+  for (const e of g.entities) E[e.id] = e;
+  const h = location.hash.slice(1); if (E[h]) root = h;
+  render();
+}).catch(err => { $('#head').innerHTML = `<p class="empty">The graph data didn’t load (${esc(err.message)}). Reload the page to try again.</p>`; });
+</script>
+
+</body></html>
